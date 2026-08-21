@@ -1,247 +1,242 @@
-# Chairside Cases — dental before/after case catalog
+# Chairside Cases — in-app dental case catalog
 
-**Proposal · v1 · 21 August 2026**
-Scope: benefits, design direction, feature set, build plan. Not yet costed.
+**Module spec · v2 · 21 August 2026**
+Scope: a catalog that lives *inside* the dental application. Before/after pairs attached to
+procedures, so that designing a treatment plan generates the page that sells it.
+**Nothing is published. There is no public catalog and no website.**
 
 ---
 
-## The reframe
+## The shape of it
 
-A before/after gallery on a website is a brochure — the only people who scroll it already
-decided to look. The same photo library becomes a sales instrument when three things change:
+The catalog is not a place the dentist visits. It is a layer under the procedure list, seen
+as a catalog only while it is being curated. In daily use:
 
-1. **Organised by complaint, not by procedure.** Patients don't search "porcelain laminate
-   veneers"; they search *the gap between my front teeth* and *my crown looks fake*.
-2. **Delivered at the two decision moments.** In the chair while the patient is undecided,
-   and on the phone that evening when they show the plan to whoever is paying.
-3. **Instrumented.** Every case carries a conversion record, so next month's shortlist is
-   ordered by what actually closed.
+1. Photo pairs are filed against a case, and the case is **tagged to the procedures it
+   demonstrates** — the same procedure records already in the price list.
+2. The dentist builds a treatment plan as they do today.
+3. The plan offers a **Present** action: gather cases matching the plan's line items, propose
+   3–5, dentist confirms or swaps, page is generated.
+4. The page is shown across the desk, printed/exported, and on acceptance frozen as a record
+   of exactly what the patient was shown.
 
-## Why it pays
+Everything follows from one decision: **the case-to-procedure link is what turns a photo
+library into automation.** Without it, someone has to remember which folder the good veneer
+case is in, and after three weeks nobody does.
 
-Each item is a mechanism plus the number that proves it is working. Record the baselines
-*before* building.
+## Data model
 
-| Mechanism | Measure |
+```
+Photo pairs ──many──► Case ──tagged──► Case ⇄ procedure ◄── Procedure list (existing
+   (before+after,       ▲              (many-to-many,          + showcaseable flag)
+    per view)           │               tooth/region)
+                    Consent                   │
+              (shown to other patients)   candidates
+                                              ▼
+              Treatment plan ──line items──► Match & rank ──top 3–5──► Plan presentation
+                (versioned)                                            (dentist confirms)
+                                                                              │
+                                                                       on acceptance
+                                                                              ▼
+                                                                      Accepted snapshot
+                                                                  (frozen images + prices)
+```
+
+| Record | Holds | Notes |
+|---|---|---|
+| **Case** | Presenting condition, patient's words, treating dentist, start/finish dates, visit count, complexity, status, source type | One treatment episode for one patient. draft → approved → retired |
+| **Photo pair** | Before image, after image, view type, capture dates, edit log | Several per case, one per view. A pair is the atom; a lone photo is never displayed |
+| **Case ⇄ procedure** | Case id, procedure id, primary flag, tooth/region | Many-to-many — a full-arch case legitimately demonstrates six procedures |
+| **Procedure** *(existing)* | + `showcaseable`, + `defaultViews` | Two new fields. Root canals and scaling are not showcaseable; anterior crowns are |
+| **Plan presentation** | Plan version, ordered pair selection, patient's own photos, simulation if any, frozen plan text and prices | Belongs to a plan **version**, never to the plan |
+| **Presentation event** | Generated, shown, exported, accepted, declined, by whom, when | This is what later tells you which cases actually close |
+
+The field doing the most work is `showcaseable` on the procedure. A plan with fourteen line
+items must not produce fourteen photo pairs, and "worth showing" is a property of the
+procedure, not a judgement someone makes each time.
+
+## Image sources — and the line between them
+
+Own photographs and AI generation are not two flavours of the same thing. They are evidence
+and illustration, and the patient must always be able to tell which they are looking at — not
+chiefly for regulatory reasons, but because a patient who later feels they were shown a
+fabricated result is a refund, a review, and possibly a complaint.
+
+| Source | What it is | How it appears to the patient |
+|---|---|---|
+| **Real case** | An actual patient, photographed before and after | Presented as a case with treatment date, visit count, treating dentist. The only category that is evidence |
+| **Patient preview** | AI-generated *after*, from this patient's own real before photo | Permanently marked `Simulated preview — not a guarantee of outcome`, burned into the image |
+| **Generic illustration** | Synthetic pair, no real patient behind it | Marked `Illustration — not a patient of this clinic`. Only where no case exists yet |
+
+### Four rules that keep the categories from collapsing
+
+1. **Never generate a "before."** Only ever generate the after, from a real before. A
+   synthesised before is a fabricated record of disease — the one version of this feature
+   with no honest use.
+2. **Simulations never enter the shared library.** A patient preview belongs to that
+   patient's plan and nowhere else: not a case, not taggable to a procedure, can never
+   surface in someone else's presentation. The library stays clean by construction rather
+   than by discipline.
+3. **The label is burned into the pixels,** not drawn by the UI around them — patients
+   photograph the screen and forward it. Give simulated images a different frame colour in
+   the UI too, so the distinction reads from across the desk.
+4. **Acknowledged once, in writing.** If a plan includes a simulation, the acceptance record
+   carries a line the patient signs: images marked as simulations illustrate an intended
+   result, they do not promise one.
+
+### Where the simulation is genuinely strong
+
+Used properly the patient preview is the most persuasive object in the system — more so than
+any stranger's case, because the face is theirs. The power and the risk come from the same
+place, which is why the guardrails matter.
+
+It also creates something no photo library can: **a calibration record.** When a previewed
+case finishes, store the real after beside the simulation produced months earlier. After forty
+cases you can tell a hesitant patient, "this is our preview, and this is how close the result
+came, across our last forty patients." A simulation you can vouch for becomes evidence.
+
+**Caution on generation:** sending a patient's facial photograph to a third-party image
+service means health data leaves the clinic. Check retention, training use, and whether a data
+processing agreement is available. If that can't be settled, generating from cropped intraoral
+photographs — teeth only, no identifying features — removes most of the exposure and covers
+the great majority of cases.
+
+## Selection: fourteen line items, four photographs
+
+Three steps, with the dentist confirming before anything is shown. Never generate a
+presentation silently — the judgement about what *this* patient should see is the last thing
+to automate away.
+
+1. **Filter** to showcaseable line items.
+2. **Consolidate.** One case demonstrating several line items beats several single-item cases.
+   A full upper-arch case tells the story of eight veneers better than eight single teeth.
+3. **Rank** by closeness of match (same presenting condition, similar age band, similar
+   starting shade or crowding), then by which cases have historically been in front of
+   patients who accepted.
+
+| Plan line items (14) | Result |
 |---|---|
-| Case acceptance rises — "let me think about it" is usually failure to picture the outcome, not price | Acceptance rate per treatment type, monthly |
-| Consults get shorter — photos replace ten minutes of explanation | Consult minutes; consults per chair-hour |
-| The price defends itself — comparison shifts from your price vs. a competitor's, to your result vs. your other results | Average accepted plan value; discount given |
-| Cold leads become reachable — every non-booker leaves with a private link, not a folded quote | Recovered consults from non-bookers |
-| Any coordinator can close — standard assets narrow the gap between your best closer and everyone else | Spread in acceptance between staff |
-| The patient becomes the distributor — people forward their own case, not your ad | Link forwards; inbound attributed to shares |
-| A compounding search asset — a competitor would need your patients to copy it | Organic sessions → consult requests |
-| Demand tells you where to spend | Views-to-consult by category |
-| You own the asset — not one associate's phone, not a rented Instagram grid | Cases captured per month; % complete sets |
+| Composite filling ×3 · root canal 26 · scale and polish ×2 · extraction 38 | Not showcaseable — no images |
+| Crown 26 | One posterior crown case |
+| Veneers, 8 upper anterior *(6 line items)* | One 8-unit case with similar starting shade + one **modest** result from the same category |
+| Implant 36 + crown | One single-implant case, healed |
+| → shown | **4 pairs, each beside the phase of the plan it belongs to** |
 
-### The bar to clear
+Including one ordinary result alongside the best one is deliberate. A page of only exceptional
+outcomes sets an expectation you then have to meet, and a patient who feels oversold at
+handover costs more than one who was never sold at all.
 
-Illustrative, at 60 new consults/month and an average accepted plan of 1,500 units:
+**The gap list.** Because cases are tagged to procedures, the system knows for free which
+showcaseable procedures have *no* approved case behind them — ordered by how often each
+appears in plans. That is the month's photography list, and the difference between a catalog
+that fills in and one that stalls at forty cases.
 
-| Scenario | Acceptance | Cases/month | Revenue | Difference |
-|---|---|---|---|---|
-| Today (baseline) | 30% | 18 | 27,000 | — |
-| Modest lift | 35% | 21 | 31,500 | +4,500 |
-| Strong lift | 40% | 24 | 36,000 | +9,000 |
+## Anatomy of the generated page
 
-A five-point move in acceptance is the bar. Caveat: acceptance also moves with season,
-marketing spend and shift patterns — log a baseline for at least a month, and if volume
-allows, roll out to half the consults first so you get a comparison rather than a story.
+Cases sit **beside the phase of treatment they illustrate**, not in a gallery at the bottom.
+That placement is the whole payoff of attaching cases to procedures: the evidence arrives at
+the moment the patient is reading the thing it proves.
 
-## Three surfaces, one loop
+1. **Their own photograph, large.** The strongest image in the room is the patient's own face.
+   If a preview was generated, it sits here as the pair, labelled.
+2. **What we found** — three or four lines of plain language, quoting the patient's own
+   complaint where they gave one.
+3. **The plan, staged by visit** — what happens, how long, how many visits, and what the gaps
+   between them look like. The awkward fortnight in temporaries is the objection nobody voices;
+   answer it before it is asked.
+4. **The matched cases, inline** — one per phase, with treatment date and visit count under.
+5. **Cost, stated once,** staged as the visits are staged, with financing if offered.
+6. **Two outcomes, both recorded:** accept, or take it away. "Take it away" produces the export
+   and the follow-up date rather than a dead end.
 
-```
-Public catalog  →  Chairside presenter  →  Private case link  →  Booked
-(searching)        (in the chair)          (deciding at home)     (deposit paid)
-     |                    |                      |                   |
-   views              cases shown            opens/forwards      accepted, value
-     └────────────────────┴──────────────────────┴───────────────────┘
-                                  ↓
-                          Case ranking store
-              (which cases close; which sets are missing photos)
-                                  ↓
-                  re-orders what patients are shown first
-```
+### The comparison control
 
-The return edge is what makes it a system. Without it you have a slideshow.
+**Press and hold to see the before; release to return to the result.** Not a drag slider: a
+slider cuts the smile in half so the patient never sees either state whole, and it is fiddly
+enough with gloves that staff end up operating it instead of the patient. Auto-flicking pairs
+read as an advertisement; the same comparison under the patient's own thumb reads as evidence.
+On release the screen settles on the result — the image you want in front of them while you
+talk.
 
-## Features
+### Details that matter in the operatory
 
-### Capture — where these projects usually die
+- **Right-to-left first,** including pair order: in RTL the before belongs on the right.
+  Reversed, the page quietly tells the opposite story.
+- **Works with no signal** — cache the generated presentation on the device.
+- **Gloves and a bright room:** large targets, no hover states, high contrast.
+- **No interface over the photographs** — no gradients, filters or decorative frames. An image
+  that looks styled looks retouched.
+- **Identical crop, scale and background on both halves of every pair.** Any mismatch reads as
+  a trick, whatever the caption says.
 
-- **Fixed shot set, every case:** face at rest, full smile, retracted frontal, upper
-  occlusal, lateral left and right. Shown as a checklist with empty slots; a case cannot be
-  marked complete with holes in it.
-- **Ghost overlay on retake:** the "before" frame appears faint on the camera screen while
-  shooting the "after", so angle, distance and head tilt match. This is the difference
-  between a pair that looks like proof and a pair that looks like a trick.
-- **Clinic capture profile:** same background, same lighting, locked exposure.
-- **Stages, not two points:** consult / prep / temporaries / delivery / 6-month review. The
-  middle photos are what make a case credible and what answer the objection nobody voices
-  ("what do I look like for the fortnight in between?").
-- **Editing that can be defended:** crop, rotate, white balance to profile — allowed.
-  Whitening, smoothing, reshaping — blocked. Edit history stored with the case.
-- **Backlog import:** group the existing phone/WhatsApp dump by date, pair in a review
-  queue. Expect ~half the historic material to be unusable. Deliberately *not* included:
-  automatic face matching — that is biometric processing and a much heavier legal category.
-- **Review states:** draft → clinically reviewed → consent verified → publishable.
+## Capture — keeping the library from going stale
 
-### Organise
+- **Ghost overlay on retake.** Show the matching before as a faint overlay on the camera screen
+  while shooting the after, so tilt, angle and distance line up. This single feature is the
+  difference between a pair that looks like proof and one that looks manipulated.
+- **A fixed shot set, enforced.** Face at rest, full smile, retracted frontal, upper occlusal,
+  lateral left and right — as slots on the case; a case cannot be approved with holes. Pair the
+  requirement with the procedure's `defaultViews` so only the relevant views are mandatory.
+- **Attach it to the visit, not to goodwill.** The commonest failure is nobody taking the after
+  photograph. Prompt on the delivery-visit record: the case is open, the procedures are known,
+  the tagging is prefilled. Ninety seconds, at the moment the patient is happiest.
+- **Edits that can be defended.** Crop, rotate, white balance to a clinic profile: allowed.
+  Whitening, smoothing, reshaping: blocked. Keep the edit history on the pair — which matters
+  more now that some images in the system are generated.
 
-- Two taxonomies: clinical (implant, veneer, ortho, whitening…) and the patient's own words.
-- Matching attributes: age band, visible concern, visit count, duration, cost band,
-  complexity, treating dentist.
-- Narrative fields: what they came in with, what was done, how long, what band it cost, and
-  one line in the patient's own voice, quoted exactly.
+## Consent and the accepted snapshot
 
-### Consent — a record the software enforces
+**Consent still applies, in a smaller form.** Showing patient A's clinical photographs to
+patient B is a disclosure of A's health information to a stranger, even with nothing published.
+It needs its own scope — "may be shown to other patients of this clinic" — an easier
+conversation than publishing, and most patients agree at the delivery visit while looking at
+their own result. Store it as a record (scope, face or mouth only, expiry, signature, the
+wording signed), not a checkbox. A case without verified consent is simply not a match
+candidate. Add one-tap withdrawal that pulls the case immediately.
 
-```
-Case record ─┐
-             ├─→ [scope check] ─→ Chairside presenter   (any consent)
-Consent  ────┘         ▲        ─→ Clinic website        (scope: website)
-record                 │        ─→ Paid ads & social     (scope: ads + face)
-                  Revoke/expiry closes the published lanes
-```
+**Freeze what the patient was shown.** Plans change, prices change, cases get retired. If the
+presentation points at live records, a patient who accepted in March cannot be shown what they
+agreed to in July. On acceptance, snapshot the exact images displayed, their labels, the plan
+wording, the staged prices, the date and the presenter — immutable, attached to the plan
+version. It is a few extra rows, and it is the record that settles "but you showed me a result
+like this" — precisely the conversation AI previews make more likely, and precisely why the
+label must be part of the stored image.
 
-- Consent stores: scope per surface (chairside / website / social / paid ads / listings),
-  face-visible vs. cropped to the mouth, duration and expiry with a reminder, signature, the
-  exact form wording and the language signed in, a stored PDF, a copy to the patient.
-- **The gate is in the query, not in someone remembering.** A surface can only retrieve cases
-  whose stored consent covers that surface and has not expired.
-- **Revocation that works:** one action removes the case everywhere, purges cached/CDN
-  copies, writes an audit entry. Being able to say "it's already gone" on the same call
-  matters.
-- **Handled like records, not marketing files:** signed expiring URLs (never a public bucket
-  path), roles (dentist / coordinator / marketer / admin), an access log, patient identifiers
-  kept out of file names and out of exported image metadata.
-- **Regulation:** before/after advertising by health practitioners is restricted or banned in
-  some jurisdictions and permitted with disclaimers in others. Confirm with your dental
-  council before Phase 3. The design supports either answer — per-surface disclaimers, and a
-  clinic-only mode where nothing is ever published. Note the two revenue-critical surfaces
-  (chairside, private link) are usually unaffected, since neither advertises to the public.
+## Build order
 
-### The chairside presenter
-
-- Two to four matched cases, not forty. Pre-matched on complaint and age band; the
-  coordinator picks from the shortlist.
-- No navigation, no logo bar, **no prices** — price belongs in the plan, not beside the
-  photograph.
-- **Press and hold to see "before", release to return to the result.** Not a drag slider: a
-  slider cuts the smile in half, is fiddly with gloves, and ends up operated by the
-  coordinator rather than the patient. Auto-flicking pairs read as an advertisement; under
-  the patient's own control the same comparison reads as evidence. The screen rests on the
-  outcome.
-- **Show a modest case beside the spectacular one.** A range is more believable than a
-  highlight reel and is the cheapest protection against the patient who expected the best
-  case in the book.
-- Works offline (operatories have bad reception), glove-friendly targets, no hover states,
-  high contrast for a bright room and a plastic sleeve.
-- Arabic-first RTL with an English toggle — including pair order: in RTL, "before" belongs on
-  the right. Getting that wrong quietly reverses the story.
-
-### The private case link — build this first
-
-- One patient, one page: their name, their dentist, the same 2–4 cases they saw in the chair,
-  the plan in plain language (what happens each visit, how long, how many appointments),
-  staged pricing and financing stated once, and three buttons — book, pay a deposit, reply on
-  WhatsApp. No form.
-- Private by construction: unguessable address, not indexed, expires, revocable.
-- **Read receipts:** opened or not, when, how often, which cases held attention, whether it
-  was forwarded. Three opens and no booking is a price conversation. Never opened after two
-  days is a wrong-number conversation. Same call, different opening line.
-- Automated rhythm: nudge at 48h if unopened; flag repeat-opens to the coordinator; at 30 and
-  90 days, one new case in their category.
-
-### Public catalog and sharing (Phase 3)
-
-- A page per complaint in the patient's language, with real local cases, treatment detail,
-  visit count, duration, price band, structured data.
-- Share cards generated for WhatsApp status, stories and square posts, with clinic mark and
-  discreet watermark — so nobody has to screenshot.
-- Embeddable widget, so no website rebuild.
-- Realistic about theft: watermark, no full-resolution delivery, throttling. Mitigation, not
-  prevention — a watermarked, dated case page is your provenance evidence.
-
-### Analytics — the questions it must answer
-
-| Question | Source | Decision it drives |
+| Step | Ships | Ends with |
 |---|---|---|
-| Which cases close? | Cases shown, joined to plan acceptance | Re-order the shortlist; retire cases that never work |
-| Which photos are missing? | Incomplete sets by category, weighted by demand | Next month's shooting list |
-| Where does interest exceed capacity? | Category views vs. chair time | Move marketing spend; hire or refer |
-| Who needs coaching? | Acceptance by coordinator, same case mix | Training aimed at the real gap |
-| Did it work? | Acceptance vs. pre-launch baseline | Continue, change or stop, on evidence |
+| **1 · Catalog foundations** | Case, photo pair, procedure join, two new procedure fields, consent, upload + manual tagging | A searchable internal library. No patient-facing output yet |
+| **2 · Present from a plan** | The Present action, generated page, comparison control, print/export, accepted snapshot. Cases picked by hand | **The sales tool, working.** Everything after is leverage |
+| **3 · Matching + gap list** | Automatic candidates from line items, consolidation, ranking, the no-case-yet list | Presentations in fifteen seconds instead of five minutes |
+| **4 · Patient preview generation** | Generation from the real before, burned-in labelling, distinct frame, acknowledgment line, provider data question settled first | The strongest image on the page — on top of a library that already works without it |
+| **5 · Calibration + performance** | Preview vs. real outcome; which cases were shown to patients who accepted; acceptance by category and presenter | A catalog that improves itself, and an answer to "how close will mine be?" |
 
-## Design direction
+**Why generation comes fourth.** It is the most attractive feature and the one most likely to
+be built first, but a simulation is only persuasive next to real results — on its own it is a
+rendering, and patients know what a rendering is. Build the evidence first and the simulation
+inherits its credibility.
 
-The photographs are the design; everything else is a quiet frame — an interface that competes
-with a clinical image makes it look styled, and a styled clinical image looks retouched.
+## Five things to settle
 
-- Near-monochrome, image-forward, one accent colour for actions. No gradients over photos, no
-  filters, no decorative frames.
-- **Pairing discipline is a visual contract:** identical crop, scale, background and labelling
-  on both halves. Any inconsistency reads as a lie, whatever the caption says.
-- Facts under every case: treatment date, visit count, duration, treating dentist, and the
-  unretouched-photography statement. Specifics separate a case record from an ad.
-- One line in the patient's voice, never polished.
-- Typography for arm's length — the chairside screen is a metre away and often angled.
-- **One thing moves:** the press-and-hold crossfade, ~120ms. In a clinical context, motion
-  reads as sales pressure.
-- RTL as the primary layout; the English version is the mirror.
+1. **The application's stack and where images live today** — is there already object storage
+   and a photo module, or does this bring the first one?
+2. **Do procedures have stable codes,** and is the price list shared or per-clinic? The join
+   hangs off this.
+3. **Does the presentation ever leave the room?** Internal-only, printable, and a link the
+   patient can reopen at home are three quite different amounts of work — and the third is
+   where most of the persuasion happens after they leave.
+4. **Which generation provider,** and can you get a written answer on retention and training?
+   If not, plan for intraoral-only generation.
+5. **Do you photograph systematically today, and with what?** Decides how much of the capture
+   flow is built versus configured.
 
-## Risks and guardrails
-
-| Risk | Why it bites | Guardrail |
-|---|---|---|
-| Staff stop capturing | The most common failure; a month of missed after-photos = a stale year | Capture is in the delivery-visit checklist; a case can't be closed without its after set; named owner; 90 seconds |
-| Regulatory exposure | Before/after advertising restricted or banned in some jurisdictions | Confirm before Phase 3; per-surface disclaimers; clinic-only mode |
-| Consent gaps | A case published beyond its scope is a complaint and a data-protection matter at once | Scope enforced in the query; verified consent required; one-tap revoke with cache purge |
-| Expectation inflation | Only-exceptional results invite disappointment and bad reviews | Every shortlist includes a typical result; honest visit counts; no retouching, enforced |
-| Photo theft | Competitors reuse others' results constantly | Watermark, no full-res delivery, dated pages as provenance |
-| Building the wrong half first | The public gallery is the visible half and the least valuable one | Phase 1 ships no public pages at all |
-
-## Build plan
-
-**Phase 1 — the closing tool.** No public site. Case and consent records, shot-set checklist,
-ghost-overlay retake, backlog import and pairing, the private patient link with plan, pricing,
-booking and read receipts, acceptance logging starting with the pre-launch baseline.
-*Proves: does a matched case set move acceptance by five points?*
-
-**Phase 2 — the chair and the loop.** Offline chairside presenter with press-and-hold
-comparison, matching on complaint and age band, the coordinator's shortlist, case ranking by
-conversion, the missing-photo shooting list, share cards, automated follow-up.
-*Proves: outcomes change what gets shown next.*
-
-**Phase 3 — reach.** Only once the regulatory position is confirmed. Public catalog (a page
-per complaint), embeddable widget, reactivation campaigns into the non-booker list.
-*Proves: the same library acquires patients as well as converting them.*
-
-**Later, not yet committed.** Practice-management/booking integration so acceptance data
-arrives without typing; outcome simulation previews (only with an unmissable "simulation, not
-a promise" label — and arguably a step too far for a catalog whose value is that it shows real
-results); further languages.
-
-**Technically** this sits on the stack already in use here: Node/Express with MongoDB serving a
-static front end. Additions are object storage with signed, expiring URLs (never a public
-bucket), server-side derivative generation so tablets don't download originals, and
-role-based access with an audit trail. No new platform required.
-
-## Six answers that would change the design
-
-1. Which regulator? It decides whether Phase 3 exists at all.
-2. Current numbers: new consults/month, acceptance rate, average accepted plan.
-3. Who holds the camera today, and what with — phone, DSLR, intraoral scanner?
-4. What booking/records software is in use, and does it have an API?
-5. Single site or several; do dentists carry portfolios between them? (Affects permissions.)
-6. Do you want anything public at all? A clinic-only build is a legitimate, cheaper end state.
-
-**Recommendation:** start Phase 1 narrow, with one treatment category — the highest plan value
-with the clearest visual result, usually veneers or full-arch implants. Twenty complete,
-well-shot, consented cases in one category will close more treatment than four hundred
-inconsistent ones spread across everything you do.
+**Recommendation for the first pass:** steps 1 and 2 only, scoped to the three
+highest-value showcaseable procedures. Twenty complete, consented, well-shot cases across three
+categories will close more treatment than four hundred scattered ones — and it puts the tool in
+front of real patients in weeks rather than months.
 
 ---
 
-*Regulatory and data-protection points here are practical guidance, not legal advice —
-confirm your position locally before publishing patient imagery.*
+*Consent and data-handling points are practical guidance, not legal advice — confirm your
+position locally before showing one patient's clinical images to another.*
