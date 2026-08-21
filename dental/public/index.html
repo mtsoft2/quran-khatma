@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D Dental Chart</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%A6%B7%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e1116;
+    --bg-2: #151a22;
+    --panel: rgba(21, 26, 34, 0.82);
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #e8ecf2;
+    --muted: #8d97a6;
+    --accent: #4db6ac;
+    --accent-warm: #e0a33c;
+    --danger: #d4453f;
+    --radius: 14px;
+    --shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(1200px 800px at 50% 18%, #1b222c 0%, var(--bg) 62%);
+    color: var(--text);
+    font: 15px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  canvas { display: block; touch-action: none; }
+  #stage { position: fixed; inset: 0; }
+
+  /* ---------- loading ---------- */
+  #loader {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    background: var(--bg); z-index: 50; transition: opacity .5s ease;
+  }
+  #loader.done { opacity: 0; pointer-events: none; }
+  .spin {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.14); border-top-color: var(--accent);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- chrome ---------- */
+  .panel {
+    background: var(--panel);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  #topbar {
+    position: fixed; top: 16px; left: 16px; right: 16px;
+    display: flex; gap: 12px; align-items: center;
+    padding: 10px 14px; z-index: 20;
+  }
+  #brand { font-weight: 650; letter-spacing: .2px; white-space: nowrap; }
+  #brand small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); letter-spacing: .4px; }
+  .grow { flex: 1; }
+
+  select, button {
+    font: inherit; color: var(--text);
+    background: rgba(255,255,255,.055);
+    border: 1px solid var(--line);
+    border-radius: 9px; padding: 7px 12px; cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, color .16s ease;
+  }
+  select:hover, button:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); }
+  button.on { background: var(--accent); border-color: var(--accent); color: #06231f; font-weight: 600; }
+  select { max-width: 300px; }
+  select option { background: #151a22; }
+
+  .seg { display: flex; gap: 4px; padding: 3px; background: rgba(255,255,255,.045);
+         border: 1px solid var(--line); border-radius: 11px; }
+  .seg button { border: 0; background: transparent; padding: 6px 11px; border-radius: 8px; font-size: 13.5px; }
+  .seg button.on { background: var(--accent); color: #06231f; }
+
+  /* ---------- side panels ---------- */
+  #left {
+    position: fixed; left: 16px; top: 84px; width: 290px; max-height: calc(100vh - 168px);
+    padding: 16px; overflow-y: auto; z-index: 15;
+  }
+  #right {
+    position: fixed; right: 16px; top: 84px; width: 292px;
+    padding: 16px; z-index: 15;
+  }
+
+  h2 { margin: 0 0 4px; font-size: 15px; font-weight: 620; }
+  .lede { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .rule { height: 1px; background: var(--line); margin: 14px 0; }
+  .eyebrow { font-size: 10.5px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
+
+  .tally { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13.5px; }
+  .tally .dot { width: 11px; height: 11px; border-radius: 3px; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,.14) inset; }
+  .tally .name { flex: 1; }
+  .tally .n { font-variant-numeric: tabular-nums; font-weight: 620; }
+  .tally .plan { font-size: 10.5px; color: var(--accent-warm); border: 1px solid rgba(224,163,60,.4);
+                 border-radius: 20px; padding: 0 6px; }
+
+  .headline { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+  .headline b { font-size: 30px; font-weight: 660; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+  .headline span { font-size: 12.5px; color: var(--muted); }
+
+  /* ---------- tooth detail ---------- */
+  #detail .fdi {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 42px; height: 42px; padding: 0 8px; border-radius: 11px;
+    background: rgba(255,255,255,.07); border: 1px solid var(--line);
+    font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums;
+  }
+  #detail .head { display: flex; gap: 11px; align-items: center; margin-bottom: 12px; }
+  #detail .who { font-size: 13.5px; font-weight: 560; text-transform: capitalize; }
+  #detail .who small { display: block; color: var(--muted); font-weight: 400; font-size: 11.5px; text-transform: none; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 20px;
+          font-size: 12.5px; border: 1px solid var(--line); background: rgba(255,255,255,.05); }
+  .chip .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .blurb { font-size: 13px; color: #c3cbd6; line-height: 1.6; margin: 12px 0 0; }
+  .note { font-size: 12.5px; color: var(--accent-warm); margin-top: 8px; }
+  .empty { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* ---------- bottom bar ---------- */
+  #bottom {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px;
+    display: flex; gap: 6px; padding: 7px; z-index: 20;
+  }
+  #bottom button { padding: 7px 13px; font-size: 13.5px; }
+
+  #hint {
+    position: fixed; bottom: 74px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: var(--muted); z-index: 14; pointer-events: none;
+    transition: opacity .4s ease;
+  }
+
+  /* ---------- presentation mode hides the clinical furniture ---------- */
+  body.present #left, body.present #right, body.present #hint { opacity: 0; pointer-events: none; }
+  #left, #right, #hint { transition: opacity .35s ease; }
+  #caption {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 92px;
+    max-width: min(760px, 88vw); text-align: center; z-index: 18;
+    opacity: 0; transition: opacity .4s ease; pointer-events: none;
+  }
+  body.present #caption { opacity: 1; }
+  #caption h3 { margin: 0 0 6px; font-size: 21px; font-weight: 620; letter-spacing: -.2px; }
+  #caption p { margin: 0; font-size: 14.5px; color: #aab4c2; line-height: 1.6; }
+
+  @media (max-width: 900px) {
+    #left, #right { position: static; width: auto; max-height: none; }
+    #panels { position: fixed; left: 12px; right: 12px; bottom: 74px; top: auto;
+              display: flex; gap: 10px; overflow-x: auto; z-index: 15; }
+    #brand small { display: none; }
+    #topbar { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+
+<div id="topbar" class="panel">
+  <div id="brand">3D Dental Chart<small>PATIENT COMMUNICATION</small></div>
+  <select id="caseSelect" aria-label="Case"></select>
+  <div class="grow"></div>
+  <div class="seg" id="viewMode">
+    <button data-mode="patient" class="on">Patient view</button>
+    <button data-mode="clinical">Clinical view</button>
+  </div>
+  <button id="presentBtn">Present</button>
+</div>
+
+<div id="panels">
+  <aside id="left" class="panel">
+    <h2 id="caseTitle">—</h2>
+    <p class="lede" id="caseSummary"></p>
+
+    <div class="headline"><b id="presentCount">32</b><span>teeth present of 32</span></div>
+    <div class="headline"><b id="planCount">0</b><span>items in this treatment plan</span></div>
+
+    <div class="rule"></div>
+    <div class="eyebrow">Chart summary</div>
+    <div id="tallies"></div>
+  </aside>
+
+  <aside id="right" class="panel">
+    <div class="eyebrow">Selected tooth</div>
+    <div id="detail"><p class="empty">Click any tooth to see what it is and what is planned for it.</p></div>
+  </aside>
+</div>
+
+<div id="hint">Drag to rotate &middot; scroll to zoom &middot; click a tooth</div>
+
+<div id="caption"><h3></h3><p></p></div>
+
+<div id="bottom" class="panel">
+  <button data-view="front" class="on">Front</button>
+  <button data-view="upper">Upper</button>
+  <button data-view="lower">Lower</button>
+  <button data-view="right">Right</button>
+  <button data-view="left">Left</button>
+  <button id="gumBtn" class="on">Gums</button>
+  <button id="spinBtn">Spin</button>
+</div>
+
+<div id="loader"><div class="spin"></div></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
