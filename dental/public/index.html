@@ -3,29 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3D Dental Chart</title>
+<title>Chairside Dental Chart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%A6%B7%3C/text%3E%3C/svg%3E">
 <style>
+  /* A single dark world on purpose: this is an imaging viewer, and enamel
+     and gingiva only read correctly against a neutral dark ground. Every
+     colour is painted explicitly so the page holds on any host theme. */
   :root {
-    --bg: #0e1116;
-    --bg-2: #151a22;
-    --panel: rgba(21, 26, 34, 0.82);
-    --line: rgba(255, 255, 255, 0.09);
-    --text: #e8ecf2;
-    --muted: #8d97a6;
-    --accent: #4db6ac;
-    --accent-warm: #e0a33c;
-    --danger: #d4453f;
+    --bg: #0d1014;
+    --bg-lift: #161b22;
+    --panel: rgba(22, 27, 34, 0.84);
+    --line: rgba(232, 238, 246, 0.10);
+    --line-strong: rgba(232, 238, 246, 0.20);
+    --text: #e7ecf3;
+    --muted: #8a94a3;
+    --accent: #4fb3a4;
+    --accent-ink: #04231f;
+    --planned: #dfa03a;
     --radius: 14px;
-    --shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+    --shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+
+    --ui: "IBM Plex Sans", ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --display: "Newsreader", Georgia, "Times New Roman", serif;
+    --data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   }
 
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body {
-    background: radial-gradient(1200px 800px at 50% 18%, #1b222c 0%, var(--bg) 62%);
+    background: radial-gradient(1150px 780px at 50% 16%, #1a212b 0%, var(--bg) 64%);
     color: var(--text);
-    font: 15px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    font-family: var(--ui);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.5;
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
   }
@@ -60,8 +74,8 @@
     display: flex; gap: 12px; align-items: center;
     padding: 10px 14px; z-index: 20;
   }
-  #brand { font-weight: 650; letter-spacing: .2px; white-space: nowrap; }
-  #brand small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); letter-spacing: .4px; }
+  #brand { font-family: var(--display); font-size: 19px; font-weight: 500; letter-spacing: .1px; white-space: nowrap; }
+  #brand small { display: block; font-family: var(--data); font-weight: 400; font-size: 10px; color: var(--muted); letter-spacing: 1.4px; }
   .grow { flex: 1; }
 
   select, button {
@@ -71,15 +85,16 @@
     border-radius: 9px; padding: 7px 12px; cursor: pointer;
     transition: background .16s ease, border-color .16s ease, color .16s ease;
   }
-  select:hover, button:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); }
-  button.on { background: var(--accent); border-color: var(--accent); color: #06231f; font-weight: 600; }
+  select:hover, button:hover { background: rgba(232,238,246,.1); border-color: var(--line-strong); }
+  select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
   select { max-width: 300px; }
   select option { background: #151a22; }
 
   .seg { display: flex; gap: 4px; padding: 3px; background: rgba(255,255,255,.045);
          border: 1px solid var(--line); border-radius: 11px; }
   .seg button { border: 0; background: transparent; padding: 6px 11px; border-radius: 8px; font-size: 13.5px; }
-  .seg button.on { background: var(--accent); color: #06231f; }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); }
 
   /* ---------- side panels ---------- */
   #left {
@@ -91,20 +106,20 @@
     padding: 16px; z-index: 15;
   }
 
-  h2 { margin: 0 0 4px; font-size: 15px; font-weight: 620; }
+  h2 { margin: 0 0 6px; font-family: var(--display); font-size: 20px; font-weight: 500; line-height: 1.25; text-wrap: balance; }
   .lede { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.55; }
   .rule { height: 1px; background: var(--line); margin: 14px 0; }
-  .eyebrow { font-size: 10.5px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
+  .eyebrow { font-family: var(--data); font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
 
   .tally { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13.5px; }
   .tally .dot { width: 11px; height: 11px; border-radius: 3px; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,.14) inset; }
   .tally .name { flex: 1; }
-  .tally .n { font-variant-numeric: tabular-nums; font-weight: 620; }
-  .tally .plan { font-size: 10.5px; color: var(--accent-warm); border: 1px solid rgba(224,163,60,.4);
-                 border-radius: 20px; padding: 0 6px; }
+  .tally .n { font-family: var(--data); font-variant-numeric: tabular-nums; }
+  .tally .plan { font-family: var(--data); font-size: 10px; letter-spacing: .3px; color: var(--planned);
+                 border: 1px solid rgba(223,160,58,.42); border-radius: 20px; padding: 1px 7px; }
 
   .headline { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
-  .headline b { font-size: 30px; font-weight: 660; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+  .headline b { font-family: var(--data); font-size: 29px; font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
   .headline span { font-size: 12.5px; color: var(--muted); }
 
   /* ---------- tooth detail ---------- */
@@ -112,16 +127,16 @@
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 42px; height: 42px; padding: 0 8px; border-radius: 11px;
     background: rgba(255,255,255,.07); border: 1px solid var(--line);
-    font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums;
+    font-family: var(--data); font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums;
   }
   #detail .head { display: flex; gap: 11px; align-items: center; margin-bottom: 12px; }
   #detail .who { font-size: 13.5px; font-weight: 560; text-transform: capitalize; }
-  #detail .who small { display: block; color: var(--muted); font-weight: 400; font-size: 11.5px; text-transform: none; }
+  #detail .who small { display: block; font-family: var(--data); color: var(--muted); font-weight: 400; font-size: 11px; text-transform: none; letter-spacing: .1px; }
   .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 20px;
           font-size: 12.5px; border: 1px solid var(--line); background: rgba(255,255,255,.05); }
   .chip .dot { width: 9px; height: 9px; border-radius: 50%; }
   .blurb { font-size: 13px; color: #c3cbd6; line-height: 1.6; margin: 12px 0 0; }
-  .note { font-size: 12.5px; color: var(--accent-warm); margin-top: 8px; }
+  .note { font-size: 12.5px; color: var(--planned); margin-top: 8px; }
   .empty { font-size: 13px; color: var(--muted); line-height: 1.6; }
 
   /* ---------- bottom bar ---------- */
@@ -131,7 +146,7 @@
   }
   #bottom button { padding: 7px 13px; font-size: 13.5px; }
 
-  #hint {
+  #hint { font-family: var(--data); letter-spacing: .3px;
     position: fixed; bottom: 74px; left: 50%; transform: translateX(-50%);
     font-size: 12px; color: var(--muted); z-index: 14; pointer-events: none;
     transition: opacity .4s ease;
@@ -146,8 +161,8 @@
     opacity: 0; transition: opacity .4s ease; pointer-events: none;
   }
   body.present #caption { opacity: 1; }
-  #caption h3 { margin: 0 0 6px; font-size: 21px; font-weight: 620; letter-spacing: -.2px; }
-  #caption p { margin: 0; font-size: 14.5px; color: #aab4c2; line-height: 1.6; }
+  #caption h3 { margin: 0 0 7px; font-family: var(--display); font-size: 26px; font-weight: 500; letter-spacing: -.2px; text-wrap: balance; }
+  #caption p { margin: 0 auto; max-width: 60ch; font-size: 15px; color: #aab4c2; line-height: 1.65; }
 
   @media (max-width: 900px) {
     #left, #right { position: static; width: auto; max-height: none; }
@@ -163,7 +178,7 @@
 <div id="stage"></div>
 
 <div id="topbar" class="panel">
-  <div id="brand">3D Dental Chart<small>PATIENT COMMUNICATION</small></div>
+  <div id="brand">Chairside Chart<small>PATIENT COMMUNICATION</small></div>
   <select id="caseSelect" aria-label="Case"></select>
   <div class="grow"></div>
   <div class="seg" id="viewMode">

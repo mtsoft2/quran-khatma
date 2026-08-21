@@ -109,10 +109,24 @@ function makeMaterial() {
   });
 }
 
+// Single-file builds inline the model instead of fetching it, so the page can
+// be published as one self-contained document. Normal builds fetch as usual.
+function inlineBuffer(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
 async function load() {
+  const loader = new GLTFLoader();
   const [gltf, meta] = await Promise.all([
-    new GLTFLoader().loadAsync('./models/teeth.glb'),
-    fetch('./models/teeth.json').then((r) => r.json()),
+    window.__TEETH_GLB
+      ? loader.parseAsync(inlineBuffer(window.__TEETH_GLB), '')
+      : loader.loadAsync('./models/teeth.glb'),
+    window.__TEETH_META
+      ? Promise.resolve(window.__TEETH_META)
+      : fetch('./models/teeth.json').then((r) => r.json()),
   ]);
   anatomy = meta.teeth;
 

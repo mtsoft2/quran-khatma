@@ -37,6 +37,7 @@ dental/
     glb.py             minimal glTF 2.0 writer
     export_glb.py      builds public/models/teeth.glb
     blender_build.py   builds the same dentition as editable Blender objects
+    build_single_file.py  bundles the whole viewer into one .html file
 ```
 
 ## Where the geometry comes from
@@ -86,6 +87,23 @@ viewer picks up the new shapes with no code changes.
 
 **Keep the object names.** The viewer addresses teeth by node name, so renaming
 `T16` disconnects that tooth from its chart entry.
+
+## One-file build
+
+To get the whole thing as a single `.html` you can email, drop on a tablet or
+host anywhere:
+
+```bash
+npx esbuild dental/public/app.js --bundle --format=esm --minify \
+  --alias:three=dental/public/vendor/three/three.module.js \
+  --alias:three/addons/controls/OrbitControls.js=dental/public/vendor/three/examples/jsm/controls/OrbitControls.js \
+  --alias:three/addons/loaders/GLTFLoader.js=dental/public/vendor/three/examples/jsm/loaders/GLTFLoader.js \
+  --outfile=bundle.js
+python3 dental/tools/build_single_file.py bundle.js dental-chart.html
+```
+
+three.js, the app, the model and the metadata all end up inlined — about 4 MB,
+with no request going anywhere except Google Fonts.
 
 ## Add a case
 
