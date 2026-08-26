@@ -7,6 +7,13 @@ The static site is served at `/tools/` by the existing Express static middleware
 Three tools also need a small API, mounted at `/api/tools` from `tools-api/`.
 No new npm dependencies — everything uses Node built-ins.
 
+## Start here
+
+- `CLAUDE.md` (repo root) — architecture and the invariants that must not break
+- `docs/NEXT-STAGES.md` — how to brief a new session, and the staged prompts
+  for finishing the project
+- `LOCAL-DEV.md` — running and editing it locally
+
 ## The tools
 
 | Tool | Runs | Paywalled by |
