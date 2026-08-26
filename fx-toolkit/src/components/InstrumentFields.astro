@@ -1,0 +1,45 @@
+---
+/**
+ * The instrument / account-currency / price trio shared by the smaller
+ * calculators, so a change to the instrument list reaches all of them.
+ */
+import { INSTRUMENTS, ACCOUNT_CURRENCIES } from '../lib/instruments.ts';
+
+interface Props {
+  price?: string;
+  showPrice?: boolean;
+}
+const { price = '1.10000', showPrice = true } = Astro.props;
+---
+
+<div>
+  <label class="label" for="instrument">Instrument</label>
+  <select class="field" id="instrument">
+    {INSTRUMENTS.map((i) => (
+      <option value={i.symbol} selected={i.symbol === 'EURUSD'}>{i.label}</option>
+    ))}
+  </select>
+</div>
+
+<div>
+  <label class="label" for="accountCurrency">Account currency</label>
+  <select class="field" id="accountCurrency">
+    {ACCOUNT_CURRENCIES.map((c) => (
+      <option value={c} selected={c === 'USD'}>{c}</option>
+    ))}
+  </select>
+</div>
+
+{showPrice && (
+  <div>
+    <label class="label" for="price">Current price</label>
+    <input class="field" id="price" type="number" inputmode="decimal" min="0" step="any" value={price} />
+  </div>
+)}
+
+<div id="rateRow" hidden>
+  <label class="label" for="quoteToAccount">
+    Conversion rate <span id="rateHint" class="normal-case" style="font-weight:400"></span>
+  </label>
+  <input class="field" id="quoteToAccount" type="number" inputmode="decimal" min="0" step="any" value="1" />
+</div>

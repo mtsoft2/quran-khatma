@@ -1,0 +1,135 @@
+---
+import Base from '../../layouts/Base.astro';
+import OfferSlot from '../../components/OfferSlot.astro';
+import InstrumentFields from '../../components/InstrumentFields.astro';
+import { getCountryWithDevOverride } from '../../lib/geo.ts';
+
+const country = getCountryWithDevOverride(Astro.request, Astro.url);
+const title = 'Pip Value Calculator';
+const description =
+  'Work out what one pip is worth on any position, in your own account currency. Covers forex pairs, gold, silver, indices and crypto, with the conversion handled for you.';
+
+const faqs = [
+  {
+    q: 'Why is a pip worth a different amount on each pair?',
+    a: 'Profit and loss accrue in the quote currency — the second currency in the pair. On a pair quoted in your account currency a pip is a fixed amount, but on any other pair it has to be converted, and the conversion rate moves. That is why a pip on USD/JPY is worth a different amount to a US dollar account each day, while a pip on EUR/USD is always ten dollars per lot.',
+  },
+  {
+    q: 'What is a pip on gold or an index?',
+    a: 'There is no universal convention, so this calculator uses the most common one: 0.01 on gold with a 100-ounce contract, and 0.1 of an index point. Brokers differ, and some quote gold in tenths. Check your broker contract specification if the figure here does not match your platform.',
+  },
+  {
+    q: 'How does this relate to position sizing?',
+    a: 'Pip value is the bridge between a stop measured in pips and a loss measured in money. Once you know what a pip is worth, your maximum loss is pip value multiplied by stop distance multiplied by position size — which is exactly what the position size calculator inverts to find the size.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebApplication', name: title, applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Any', description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+    { '@type': 'FAQPage', mainEntity: faqs.map((f) => ({
+        '@type': 'Question', name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  ],
+};
+---
+
+<Base title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Pip Value Calculator</h1>
+  <p class="mt-3 max-w-2xl leading-relaxed" style="color: var(--text-muted)">
+    What one pip is worth on your position, in your account currency.
+  </p>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+    <form id="calc" class="card self-start p-5" novalidate>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <InstrumentFields />
+        <div>
+          <label class="label" for="lots">Position size (lots)</label>
+          <input class="field" id="lots" type="number" inputmode="decimal" min="0" step="any" value="1" />
+        </div>
+      </div>
+      <p id="error" class="mt-4 rounded-lg px-3 py-2 text-sm" hidden
+         style="background: var(--danger-soft); color: var(--danger)"></p>
+    </form>
+
+    <div class="flex flex-col gap-5">
+      <section class="card p-5" aria-live="polite">
+        <p class="label">Value of one pip</p>
+        <p class="num text-4xl font-bold tracking-tight" id="outPip">—</p>
+        <dl class="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <div><dt class="label">Per standard lot</dt><dd class="num font-semibold" id="outPerLot">—</dd></div>
+          <div><dt class="label">Per mini lot (0.1)</dt><dd class="num font-semibold" id="outPerMini">—</dd></div>
+          <div><dt class="label">Per micro lot (0.01)</dt><dd class="num font-semibold" id="outPerMicro">—</dd></div>
+          <div><dt class="label">10 pip move</dt><dd class="num font-semibold" id="outTen">—</dd></div>
+        </dl>
+        <p class="mt-4 text-xs leading-snug" id="pipNote" style="color: var(--text-muted)"></p>
+      </section>
+      <OfferSlot country={country} prefer={['broker', 'software', 'propFirm']} />
+    </div>
+  </div>
+
+  <section class="mt-14 max-w-3xl">
+    <h2 class="text-xl font-bold tracking-tight">Common questions</h2>
+    <div class="mt-4 flex flex-col gap-5">
+      {faqs.map((f) => (
+        <div>
+          <h3 class="font-semibold">{f.q}</h3>
+          <p class="mt-1 leading-relaxed" style="color: var(--text-muted)">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { findInstrument } from '../../lib/instruments.ts';
+  import { pipValue, CalculatorError } from '../../lib/calculators.ts';
+  import { resolveQuoteToAccount } from '../../lib/position-size.ts';
+  import { bindInstrumentFields, money } from '../../lib/ui.ts';
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const form = $('calc') as HTMLFormElement;
+
+  function render() {
+    const instrument = findInstrument(($('instrument') as HTMLSelectElement).value)!;
+    const account = ($('accountCurrency') as HTMLSelectElement).value;
+    const price = parseFloat(($('price') as HTMLInputElement).value);
+    const lots = parseFloat(($('lots') as HTMLInputElement).value);
+    const rate = bindInstrumentFields(instrument, account, price, resolveQuoteToAccount);
+
+    ($('error') as HTMLElement).hidden = true;
+    try {
+      if (rate === null) throw new CalculatorError('Enter a conversion rate.');
+      const perLot = pipValue(instrument, 1, rate);
+      const value = pipValue(instrument, lots, rate);
+
+      $('outPip').textContent = money(value, account);
+      $('outPerLot').textContent = money(perLot, account);
+      $('outPerMini').textContent = money(perLot * 0.1, account);
+      $('outPerMicro').textContent = money(perLot * 0.01, account);
+      $('outTen').textContent = money(value * 10, account);
+      $('pipNote').textContent =
+        `One pip on ${instrument.label} is a price move of ${instrument.pipSize}, on a contract of ` +
+        `${instrument.contractSize.toLocaleString()} units per lot.`;
+    } catch (err) {
+      for (const id of ['outPip', 'outPerLot', 'outPerMini', 'outPerMicro', 'outTen']) {
+        $(id).textContent = '—';
+      }
+      if (err instanceof CalculatorError) {
+        $('error').textContent = err.message;
+        ($('error') as HTMLElement).hidden = false;
+      }
+    }
+  }
+
+  form.addEventListener('input', render);
+  form.addEventListener('change', render);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  render();
+</script>

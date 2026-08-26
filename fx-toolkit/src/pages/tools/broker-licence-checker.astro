@@ -1,0 +1,210 @@
+---
+import Base from '../../layouts/Base.astro';
+import OfferSlot from '../../components/OfferSlot.astro';
+import { getCountryWithDevOverride } from '../../lib/geo.ts';
+import { registersFor, otherRegisters, VERIFICATION_STEPS } from '../../lib/registers.ts';
+
+const country = getCountryWithDevOverride(Astro.request, Astro.url);
+const local = registersFor(country);
+const others = otherRegisters(country);
+
+const title = 'Broker Licence Checker';
+const description =
+  'Check whether a forex or CFD broker is actually regulated where you live. Links straight to the official registers — FCA, CySEC, BaFin, CNMV, ESMA and more — and shows you how to read what you find.';
+
+const faqs = [
+  {
+    q: 'Why not just show me whether the broker is regulated?',
+    a: 'Because we would have to keep our own copy of every register, and register data changes constantly as firms are authorised, restricted and struck off. A stale copy telling you a firm is regulated when it no longer is would be worse than no tool at all. The official register is authoritative and free, so we send you there instead.',
+  },
+  {
+    q: 'What is a clone firm?',
+    a: 'A fraudulent operation that copies a genuine authorised firm\'s name and reference number, then substitutes its own contact and bank details. The register entry it points you to is real, which is what makes the tactic effective. The defence is to compare every contact detail on the website against the register entry, and to phone the number on the register rather than the one on the website.',
+  },
+  {
+    q: 'My broker says it is regulated offshore. Does that count?',
+    a: 'It counts for whatever that regulator requires, which in some jurisdictions is very little. What matters is whether the entity you are contracting with is authorised in your own country or permitted to serve you from another. An offshore licence held by a different group company is not protection for your account.',
+  },
+  {
+    q: 'The broker is on the register. Am I safe?',
+    a: 'Authorisation means a firm is supervised and, in most jurisdictions, that clients have access to a complaints scheme and some form of compensation if the firm fails. It does not mean the product is suitable, that the firm will perform well, or that you will not lose money trading. Most retail accounts trading leveraged products lose money at authorised firms too.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication', name: title, applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Any', description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question', name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+  ],
+};
+---
+
+<Base title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Broker Licence Checker</h1>
+  <p class="mt-3 max-w-2xl leading-relaxed" style="color: var(--text-muted)">
+    Find the right official register for where you live, and learn to read what it tells you.
+    We link to the regulators rather than copying them, so what you see is current.
+  </p>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+    <div>
+      <div class="card p-5">
+        <label class="label" for="firm">Broker or firm name</label>
+        <div class="flex gap-2">
+          <input class="field" id="firm" type="search" autocomplete="off"
+                 placeholder="e.g. the legal entity named in your client agreement" />
+          <button id="copy" type="button" class="shrink-0 rounded-lg px-3 text-sm font-semibold"
+                  style="border: 1px solid var(--border)">Copy</button>
+        </div>
+        <p class="mt-2 text-xs leading-snug" style="color: var(--text-muted)">
+          Use the legal entity name from the website footer or your client agreement, not the
+          brand. Copy it, then paste it into the register below.
+        </p>
+      </div>
+
+      {local.length > 0 ? (
+        <section class="mt-6">
+          <h2 class="text-lg font-bold tracking-tight">
+            Your regulator{local.length > 1 ? 's' : ''}
+          </h2>
+          <p class="mt-1 text-sm" style="color: var(--text-muted)">
+            Based on where you appear to be browsing from. Check here first.
+          </p>
+          <div class="mt-3 flex flex-col gap-3">
+            {local.map((r) => (
+              <a href={r.url} target="_blank" rel="noopener noreferrer"
+                 class="card block p-4 no-underline"
+                 style="border-color: var(--accent)">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="font-semibold">{r.authority}</span>
+                  <span class="text-xs" style="color: var(--accent)">Open register &rarr;</span>
+                </div>
+                <p class="mt-0.5 text-sm" style="color: var(--text-muted)">{r.fullName}</p>
+                <p class="mt-1.5 text-sm">{r.registerName}</p>
+                {r.referenceFormat && (
+                  <p class="mt-1 text-xs" style="color: var(--text-muted)">{r.referenceFormat}</p>
+                )}
+              </a>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <section class="mt-6 card p-4">
+          <p class="text-sm leading-relaxed" style="color: var(--text-muted)">
+            We could not determine your country, so no regulator is highlighted. Find yours in
+            the full list below.
+          </p>
+        </section>
+      )}
+
+      <section class="mt-8">
+        <h2 class="text-lg font-bold tracking-tight">All registers</h2>
+        <input class="field mt-3" id="filter" type="search" autocomplete="off"
+               placeholder="Filter by regulator or country code" />
+        <div class="mt-3 grid gap-3 sm:grid-cols-2" id="registerList">
+          {others.map((r) => (
+            <a href={r.url} target="_blank" rel="noopener noreferrer"
+               class="card block p-4 no-underline"
+               data-search={`${r.authority} ${r.fullName} ${r.countries.join(' ')}`.toLowerCase()}>
+              <span class="font-semibold">{r.authority}</span>
+              <p class="mt-0.5 text-xs" style="color: var(--text-muted)">{r.fullName}</p>
+              <p class="mt-1.5 text-xs" style="color: var(--text-muted)">
+                {r.countries.slice(0, 6).join(', ')}{r.countries.length > 6 ? '…' : ''}
+              </p>
+            </a>
+          ))}
+        </div>
+        <p id="noMatches" class="mt-3 text-sm" hidden style="color: var(--text-muted)">
+          No register matches that filter.
+        </p>
+      </section>
+    </div>
+
+    <div class="flex flex-col gap-5">
+      <section class="card p-5">
+        <h2 class="font-bold tracking-tight">What to check once you are there</h2>
+        <ol class="mt-3 flex flex-col gap-4">
+          {VERIFICATION_STEPS.map((step, i) => (
+            <li>
+              <p class="text-sm font-semibold">
+                <span class="num mr-1.5" style="color: var(--text-muted)">{i + 1}.</span>
+                {step.title}
+              </p>
+              <p class="mt-1 text-sm leading-relaxed" style="color: var(--text-muted)">
+                {step.detail}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <OfferSlot country={country} prefer={['software', 'infrastructure']} />
+    </div>
+  </div>
+
+  <section class="mt-14 max-w-3xl">
+    <h2 class="text-xl font-bold tracking-tight">Common questions</h2>
+    <div class="mt-4 flex flex-col gap-5">
+      {faqs.map((f) => (
+        <div>
+          <h3 class="font-semibold">{f.q}</h3>
+          <p class="mt-1 leading-relaxed" style="color: var(--text-muted)">{f.a}</p>
+        </div>
+      ))}
+    </div>
+    <p class="mt-8 rounded-lg p-3 text-xs leading-relaxed"
+       style="background: var(--surface-2); color: var(--text-muted)">
+      This page links to official registers and explains how to read them. It does not
+      assess, rate or recommend any firm, and nothing here should be read as a view on whether
+      any particular broker is suitable for you.
+    </p>
+  </section>
+</Base>
+
+<script>
+  const firm = document.getElementById('firm') as HTMLInputElement;
+  const copy = document.getElementById('copy') as HTMLButtonElement;
+  const filter = document.getElementById('filter') as HTMLInputElement;
+  const list = document.getElementById('registerList') as HTMLDivElement;
+  const noMatches = document.getElementById('noMatches') as HTMLParagraphElement;
+
+  copy.addEventListener('click', async () => {
+    const value = firm.value.trim();
+    if (!value) { firm.focus(); return; }
+    const original = copy.textContent;
+    try {
+      await navigator.clipboard.writeText(value);
+      copy.textContent = 'Copied';
+    } catch {
+      // Clipboard permission can be refused; selecting the text still lets the
+      // user copy it by hand.
+      firm.select();
+      copy.textContent = 'Press Ctrl+C';
+    }
+    setTimeout(() => { copy.textContent = original; }, 1800);
+  });
+
+  filter.addEventListener('input', () => {
+    const query = filter.value.trim().toLowerCase();
+    let visible = 0;
+    for (const card of list.querySelectorAll<HTMLAnchorElement>('[data-search]')) {
+      const match = !query || (card.dataset.search ?? '').includes(query);
+      card.hidden = !match;
+      if (match) visible++;
+    }
+    noMatches.hidden = visible > 0;
+  });
+</script>

@@ -1,0 +1,391 @@
+---
+import Base from '../../layouts/Base.astro';
+import OfferSlot from '../../components/OfferSlot.astro';
+import { getCountryWithDevOverride } from '../../lib/geo.ts';
+
+const country = getCountryWithDevOverride(Astro.request, Astro.url);
+
+const title = 'Trading Statement Analyser';
+const description =
+  'Upload an MT4, MT5 or cTrader statement and see what your trading actually costs — commission and swap as a share of your gross winnings, plus win rate, drawdown and session breakdowns. Runs entirely in your browser.';
+
+const faqs = [
+  {
+    q: 'Is my statement uploaded anywhere?',
+    a: 'No. The file is read and analysed by JavaScript running in your browser. It is never sent to a server, and we never see it. You can confirm this by opening your browser network tab while you use the tool, or by disconnecting from the internet after the page loads — it still works.',
+  },
+  {
+    q: 'Which files does it accept?',
+    a: 'MT4 statements and detailed statements saved as HTML, MT5 trade reports saved as HTML, and CSV exports from cTrader and most other platforms. It maps columns by name rather than position, so reordered or extra columns are handled.',
+  },
+  {
+    q: 'What is cost drag?',
+    a: 'Commission plus swap, expressed as a percentage of your gross winnings. It answers a question your account statement does not: of everything your winning trades made, how much went to the broker rather than to you.',
+  },
+  {
+    q: 'Why do some winning trades count as losses?',
+    a: 'A trade is counted as a win only if it was profitable after commission and swap. A position that gained on price but lost more to costs is a losing trade, because that is what it did to your balance.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      name: title,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Any',
+      description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+  ],
+};
+---
+
+<Base title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Statement Analyser</h1>
+  <p class="mt-3 max-w-2xl leading-relaxed" style="color: var(--text-muted)">
+    Upload a statement and find out what your trading actually costs. Everything is computed in
+    your browser — the file never leaves your device.
+  </p>
+
+  <!-- Drop zone -->
+  <div class="mt-8">
+    <label
+      id="drop"
+      for="file"
+      class="card flex cursor-pointer flex-col items-center justify-center px-6 py-12 text-center transition-colors"
+      style="border-style: dashed; border-width: 2px"
+    >
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+           style="color: var(--text-muted)" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" y1="3" x2="12" y2="15" />
+      </svg>
+      <p class="mt-3 font-semibold">Drop your statement here, or choose a file</p>
+      <p class="mt-1 text-sm" style="color: var(--text-muted)">
+        MT4 / MT5 HTML statements, or CSV from cTrader and others
+      </p>
+      <input id="file" type="file" accept=".html,.htm,.csv,.txt" class="sr-only" />
+    </label>
+    <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+      <button id="sample" type="button" class="rounded-lg px-3 py-1.5 font-semibold"
+              style="border: 1px solid var(--border)">
+        Try it with sample data
+      </button>
+      <span id="fileName" style="color: var(--text-muted)"></span>
+    </div>
+    <p id="error" class="mt-4 rounded-lg px-3 py-2 text-sm" hidden
+       style="background: var(--danger-soft); color: var(--danger)"></p>
+  </div>
+
+  <!-- Results -->
+  <div id="results" hidden>
+    <section class="mt-10 card p-6" id="headline">
+      <p class="label">Cost drag</p>
+      <p class="num mt-1 text-5xl font-bold tracking-tight" id="costDrag">—</p>
+      <p class="mt-2 max-w-xl leading-relaxed" id="costSentence" style="color: var(--text-muted)"></p>
+    </section>
+
+    <section class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {[
+        ['Net profit', 'mNet'], ['Before costs', 'mBefore'],
+        ['Commission', 'mComm'], ['Swap', 'mSwap'],
+        ['Trades', 'mTrades'], ['Win rate', 'mWinRate'],
+        ['Profit factor', 'mPF'], ['Expectancy', 'mExp'],
+        ['Average win', 'mAvgWin'], ['Average loss', 'mAvgLoss'],
+        ['Max drawdown', 'mDD'], ['Avg duration', 'mDur'],
+      ].map(([label, id]) => (
+        <div class="card p-4">
+          <p class="label">{label}</p>
+          <p class="num mt-0.5 text-lg font-semibold" id={id}>—</p>
+        </div>
+      ))}
+    </section>
+
+    <section class="mt-6 card p-5">
+      <p class="label">Net equity curve</p>
+      <div id="curve" class="mt-2 overflow-x-auto"></div>
+      <p class="mt-2 text-xs" id="curveRange" style="color: var(--text-muted)"></p>
+    </section>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div class="flex flex-col gap-6">
+        <section class="card p-5">
+          <p class="label">By symbol</p>
+          <div id="bySymbol" class="mt-2 overflow-x-auto"></div>
+        </section>
+        <section class="card p-5">
+          <p class="label">By session hour (UTC)</p>
+          <div id="byHour" class="mt-2 overflow-x-auto"></div>
+        </section>
+        <div class="grid gap-6 sm:grid-cols-2">
+          <section class="card p-5">
+            <p class="label">By weekday</p>
+            <div id="byWeekday" class="mt-2 overflow-x-auto"></div>
+          </section>
+          <section class="card p-5">
+            <p class="label">Long vs short</p>
+            <div id="bySide" class="mt-2 overflow-x-auto"></div>
+          </section>
+        </div>
+      </div>
+      <OfferSlot country={country} prefer={['broker', 'software', 'propFirm']} />
+    </div>
+  </div>
+
+  <section class="mt-14 max-w-3xl">
+    <h2 class="text-xl font-bold tracking-tight">Common questions</h2>
+    <div class="mt-4 flex flex-col gap-5">
+      {faqs.map((f) => (
+        <div>
+          <h3 class="font-semibold">{f.q}</h3>
+          <p class="mt-1 leading-relaxed" style="color: var(--text-muted)">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { parseStatement } from '../../lib/statement/parse.ts';
+  import { analyse, netOf, type Metrics, type Bucket } from '../../lib/statement/metrics.ts';
+  import { StatementParseError } from '../../lib/statement/types.ts';
+  import { SAMPLE_STATEMENT } from '../../lib/statement/sample.ts';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  const drop = $<HTMLLabelElement>('drop');
+  const fileInput = $<HTMLInputElement>('file');
+  const errorBox = $<HTMLParagraphElement>('error');
+  const results = $<HTMLDivElement>('results');
+  const fileName = $<HTMLSpanElement>('fileName');
+
+  let currency = 'USD';
+
+  const money = (v: number) => {
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style: 'currency', currency, maximumFractionDigits: 2,
+      }).format(v);
+    } catch {
+      return `${v.toFixed(2)} ${currency}`;
+    }
+  };
+  const pct = (v: number, dp = 1) => `${v.toFixed(dp)}%`;
+  const signed = (v: number) => (v > 0 ? '+' : '') + money(v);
+
+  const colourFor = (v: number) =>
+    v > 0 ? 'var(--positive)' : v < 0 ? 'var(--danger)' : 'var(--text-muted)';
+
+  function table(rows: Bucket[], keyHeader: string, opts: { keyLabel?: (k: string) => string } = {}) {
+    const el = document.createElement('table');
+    el.className = 'w-full text-sm';
+    el.innerHTML = `<thead><tr style="border-bottom:1px solid var(--border)">
+        <th class="py-1.5 text-left font-semibold">${keyHeader}</th>
+        <th class="py-1.5 text-right font-semibold">Trades</th>
+        <th class="py-1.5 text-right font-semibold">Win rate</th>
+        <th class="py-1.5 text-right font-semibold">Net</th>
+      </tr></thead>`;
+    const body = document.createElement('tbody');
+    for (const row of rows) {
+      const tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid var(--border)';
+      tr.innerHTML = `
+        <td class="py-1.5">${opts.keyLabel ? opts.keyLabel(row.key) : row.key}</td>
+        <td class="num py-1.5 text-right">${row.trades}</td>
+        <td class="num py-1.5 text-right">${pct(row.winRate, 0)}</td>
+        <td class="num py-1.5 text-right" style="color:${colourFor(row.netProfit)}">${signed(row.netProfit)}</td>`;
+      body.appendChild(tr);
+    }
+    el.appendChild(body);
+    return el;
+  }
+
+  /** Inline SVG equity curve — no chart library, no external requests. */
+  function equityCurve(points: number[]): SVGSVGElement {
+    const width = 720;
+    const height = 180;
+    const pad = 8;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', String(height));
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Cumulative net profit over the trades in this statement');
+    svg.style.minWidth = '480px';
+
+    if (points.length < 2) return svg;
+    const min = Math.min(0, ...points);
+    const max = Math.max(0, ...points);
+    const span = max - min || 1;
+    const x = (i: number) => pad + (i / (points.length - 1)) * (width - pad * 2);
+    const y = (v: number) => height - pad - ((v - min) / span) * (height - pad * 2);
+
+    const zeroY = y(0);
+    const axis = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    axis.setAttribute('x1', String(pad)); axis.setAttribute('x2', String(width - pad));
+    axis.setAttribute('y1', String(zeroY)); axis.setAttribute('y2', String(zeroY));
+    axis.setAttribute('stroke', 'var(--border)'); axis.setAttribute('stroke-width', '1');
+    svg.appendChild(axis);
+
+    const d = points.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const final = points[points.length - 1]!;
+    const stroke = final >= 0 ? 'var(--positive)' : 'var(--danger)';
+
+    const area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    area.setAttribute('d', `${d} L${x(points.length - 1).toFixed(1)},${zeroY} L${x(0).toFixed(1)},${zeroY} Z`);
+    area.setAttribute('fill', stroke); area.setAttribute('opacity', '0.12');
+    svg.appendChild(area);
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    line.setAttribute('d', d);
+    line.setAttribute('fill', 'none'); line.setAttribute('stroke', stroke);
+    line.setAttribute('stroke-width', '2');
+    line.setAttribute('stroke-linejoin', 'round'); line.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(line);
+
+    return svg;
+  }
+
+  function render(m: Metrics, curvePoints: number[]) {
+    const set = (id: string, text: string, colour?: string) => {
+      const el = $(id);
+      el.textContent = text;
+      if (colour) el.style.color = colour;
+    };
+
+    // Headline
+    if (m.costDragPct === null) {
+      set('costDrag', 'n/a');
+      $('costSentence').textContent =
+        'There were no winning trades in this statement, so cost drag cannot be expressed as a share of winnings. You were still charged ' +
+        money(m.totalCosts) + ' in commission and swap.';
+    } else {
+      set('costDrag', pct(m.costDragPct));
+      $('costSentence').textContent =
+        `Your winning trades made ${money(m.grossProfit)} on price. Commission and swap took ` +
+        `${money(m.totalCosts)} of it. Before costs this account was ${signed(m.profitBeforeCosts)}; ` +
+        `after them, ${signed(m.netProfit)}.`;
+    }
+
+    set('mNet', signed(m.netProfit), colourFor(m.netProfit));
+    set('mBefore', signed(m.profitBeforeCosts), colourFor(m.profitBeforeCosts));
+    set('mComm', money(m.totalCommission), colourFor(m.totalCommission));
+    set('mSwap', money(m.totalSwap), colourFor(m.totalSwap));
+    set('mTrades', String(m.tradeCount));
+    set('mWinRate', pct(m.winRate));
+    set('mPF', m.profitFactor === null ? 'n/a' : m.profitFactor.toFixed(2));
+    set('mExp', signed(m.expectancy), colourFor(m.expectancy));
+    set('mAvgWin', money(m.avgWin), 'var(--positive)');
+    set('mAvgLoss', money(m.avgLoss), 'var(--danger)');
+    // Without an opening balance the percentage would be a share of cumulative
+    // profit, which reads as catastrophic for an ordinary dip. Show money only.
+    set('mDD', m.maxDrawdownPct === null
+      ? money(m.maxDrawdown)
+      : `${money(m.maxDrawdown)} (${pct(m.maxDrawdownPct)})`);
+    set('mDur', m.avgDurationMinutes === null ? 'n/a' : formatDuration(m.avgDurationMinutes));
+
+    $('curve').replaceChildren(equityCurve(curvePoints));
+    $('curveRange').textContent =
+      m.firstTrade && m.lastTrade
+        ? `${m.firstTrade.toISOString().slice(0, 10)} to ${m.lastTrade.toISOString().slice(0, 10)} · ${m.tradeCount} trades · ${m.totalVolume.toFixed(2)} lots total`
+        : `${m.tradeCount} trades`;
+
+    $('bySymbol').replaceChildren(table(m.bySymbol, 'Symbol'));
+    $('byHour').replaceChildren(table(m.byHour, 'Hour', { keyLabel: (k) => `${k}:00` }));
+    $('byWeekday').replaceChildren(table(m.byWeekday, 'Day'));
+    $('bySide').replaceChildren(table(m.bySide, 'Direction'));
+
+    results.hidden = false;
+  }
+
+  function formatDuration(minutes: number): string {
+    if (minutes < 60) return `${Math.round(minutes)}m`;
+    if (minutes < 60 * 24) return `${(minutes / 60).toFixed(1)}h`;
+    return `${(minutes / (60 * 24)).toFixed(1)}d`;
+  }
+
+  function handle(text: string, name: string) {
+    errorBox.hidden = true;
+    try {
+      const parsed = parseStatement(text);
+      currency = parsed.currency ?? 'USD';
+
+      const ordered = parsed.trades.some((t) => t.closeTime)
+        ? [...parsed.trades].sort(
+            (a, b) => (a.closeTime?.getTime() ?? 0) - (b.closeTime?.getTime() ?? 0),
+          )
+        : parsed.trades;
+      let running = 0;
+      const curve = ordered.map((t) => (running += netOf(t)));
+
+      render(analyse(parsed.trades, parsed.openingBalance), curve);
+      fileName.textContent =
+        `${name} · ${parsed.format.toUpperCase()} · ${parsed.trades.length} trades` +
+        (parsed.skipped > 0 ? ` · ${parsed.skipped} rows skipped` : '');
+    } catch (err) {
+      results.hidden = true;
+      fileName.textContent = '';
+      errorBox.textContent =
+        err instanceof StatementParseError
+          ? err.message
+          : 'Could not read that file. Try exporting the statement again.';
+      errorBox.hidden = false;
+    }
+  }
+
+  function readFile(file: File) {
+    if (file.size > 25 * 1024 * 1024) {
+      errorBox.textContent = 'That file is larger than 25 MB. Export a shorter date range.';
+      errorBox.hidden = false;
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => handle(String(reader.result ?? ''), file.name);
+    reader.onerror = () => {
+      errorBox.textContent = 'Could not read that file.';
+      errorBox.hidden = false;
+    };
+    reader.readAsText(file);
+  }
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (file) readFile(file);
+  });
+
+  for (const event of ['dragenter', 'dragover'] as const) {
+    drop.addEventListener(event, (e) => {
+      e.preventDefault();
+      drop.style.borderColor = 'var(--accent)';
+      drop.style.background = 'var(--accent-soft)';
+    });
+  }
+  for (const event of ['dragleave', 'drop'] as const) {
+    drop.addEventListener(event, (e) => {
+      e.preventDefault();
+      drop.style.borderColor = '';
+      drop.style.background = '';
+    });
+  }
+  drop.addEventListener('drop', (e) => {
+    const file = (e as DragEvent).dataTransfer?.files?.[0];
+    if (file) readFile(file);
+  });
+
+  $('sample').addEventListener('click', () => handle(SAMPLE_STATEMENT, 'sample-statement.html'));
+</script>

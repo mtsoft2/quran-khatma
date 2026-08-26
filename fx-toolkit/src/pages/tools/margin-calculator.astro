@@ -1,0 +1,190 @@
+---
+import Base from '../../layouts/Base.astro';
+import OfferSlot from '../../components/OfferSlot.astro';
+import InstrumentFields from '../../components/InstrumentFields.astro';
+import { getCountryWithDevOverride } from '../../lib/geo.ts';
+import { RETAIL_LEVERAGE_CAP, ASSET_CLASS_LABEL } from '../../lib/instruments.ts';
+
+const country = getCountryWithDevOverride(Astro.request, Astro.url);
+const title = 'Margin Calculator';
+const description =
+  'Calculate the margin a position consumes at any leverage, and compare it against the UK and EU retail leverage caps that apply to your asset class.';
+
+const faqs = [
+  {
+    q: 'What is margin?',
+    a: 'The portion of your equity a broker sets aside while a leveraged position is open. It is not a cost and it is not a deposit against losses — it is collateral that is returned when the position closes. Losses come out of your balance separately.',
+  },
+  {
+    q: 'Why does the same position need different margin at different brokers?',
+    a: 'Because margin is contract value divided by leverage, and leverage is capped by the regulator the broker answers to. A retail client of a UK or EEA broker is limited to 30:1 on major currency pairs and less on everything else, so the same trade ties up several times more capital than at a broker offering 500:1.',
+  },
+  {
+    q: 'Is more leverage better because it frees up margin?',
+    a: 'It frees margin but changes nothing about risk, which is set by position size and stop distance, not by leverage. Higher leverage only matters in that it permits a larger position than your equity would otherwise support — which is the mechanism through which most retail accounts are lost.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebApplication', name: title, applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Any', description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+    { '@type': 'FAQPage', mainEntity: faqs.map((f) => ({
+        '@type': 'Question', name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  ],
+};
+---
+
+<Base title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Margin Calculator</h1>
+  <p class="mt-3 max-w-2xl leading-relaxed" style="color: var(--text-muted)">
+    How much equity a position ties up, and what the same position would need under the retail
+    leverage caps.
+  </p>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+    <form id="calc" class="card self-start p-5" novalidate>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <InstrumentFields />
+        <div>
+          <label class="label" for="lots">Position size (lots)</label>
+          <input class="field" id="lots" type="number" inputmode="decimal" min="0" step="any" value="1" />
+        </div>
+        <div>
+          <label class="label" for="leverage">Broker leverage (x:1)</label>
+          <input class="field" id="leverage" type="number" inputmode="numeric" min="1" step="any" value="30" />
+        </div>
+        <div>
+          <label class="label" for="equity">Account equity (optional)</label>
+          <input class="field" id="equity" type="number" inputmode="decimal" min="0" step="any" value="10000" />
+        </div>
+      </div>
+      <p id="error" class="mt-4 rounded-lg px-3 py-2 text-sm" hidden
+         style="background: var(--danger-soft); color: var(--danger)"></p>
+    </form>
+
+    <div class="flex flex-col gap-5">
+      <section class="card p-5" aria-live="polite">
+        <p class="label">Margin required</p>
+        <p class="num text-4xl font-bold tracking-tight" id="outMargin">—</p>
+        <dl class="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <div><dt class="label">Contract value</dt><dd class="num font-semibold" id="outNotional">—</dd></div>
+          <div><dt class="label">Free margin left</dt><dd class="num font-semibold" id="outFree">—</dd></div>
+          <div><dt class="label">Retail cap</dt><dd class="num font-semibold" id="outCap">—</dd></div>
+          <div><dt class="label">Margin at that cap</dt><dd class="num font-semibold" id="outCapMargin">—</dd></div>
+        </dl>
+        <ul class="mt-4 flex flex-col gap-2" id="warnings"></ul>
+      </section>
+      <OfferSlot country={country} prefer={['broker', 'software', 'propFirm']} />
+    </div>
+  </div>
+
+  <section class="mt-14 max-w-3xl">
+    <h2 class="text-xl font-bold tracking-tight">Retail leverage caps</h2>
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead><tr style="border-bottom: 1px solid var(--border)">
+          <th class="py-2 text-left font-semibold">Asset class</th>
+          <th class="py-2 text-right font-semibold">Max leverage</th>
+          <th class="py-2 text-right font-semibold">Margin</th>
+        </tr></thead>
+        <tbody>
+          {Object.entries(RETAIL_LEVERAGE_CAP).sort(([, a], [, b]) => b - a).map(([cls, cap]) => (
+            <tr style="border-bottom: 1px solid var(--border)">
+              <td class="py-2">{ASSET_CLASS_LABEL[cls as keyof typeof ASSET_CLASS_LABEL]}</td>
+              <td class="num py-2 text-right">{cap}:1</td>
+              <td class="num py-2 text-right">{(100 / cap).toFixed(2).replace(/\.00$/, '')}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="mt-12 text-xl font-bold tracking-tight">Common questions</h2>
+    <div class="mt-4 flex flex-col gap-5">
+      {faqs.map((f) => (
+        <div>
+          <h3 class="font-semibold">{f.q}</h3>
+          <p class="mt-1 leading-relaxed" style="color: var(--text-muted)">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { findInstrument } from '../../lib/instruments.ts';
+  import { marginRequired, CalculatorError } from '../../lib/calculators.ts';
+  import { resolveQuoteToAccount } from '../../lib/position-size.ts';
+  import { bindInstrumentFields, money, num } from '../../lib/ui.ts';
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const form = $('calc') as HTMLFormElement;
+
+  function render() {
+    const instrument = findInstrument(($('instrument') as HTMLSelectElement).value)!;
+    const account = ($('accountCurrency') as HTMLSelectElement).value;
+    const price = parseFloat(($('price') as HTMLInputElement).value);
+    const lots = parseFloat(($('lots') as HTMLInputElement).value);
+    const leverage = parseFloat(($('leverage') as HTMLInputElement).value);
+    const equityRaw = parseFloat(($('equity') as HTMLInputElement).value);
+    const equity = Number.isFinite(equityRaw) && equityRaw > 0 ? equityRaw : undefined;
+    const rate = bindInstrumentFields(instrument, account, price, resolveQuoteToAccount);
+
+    ($('error') as HTMLElement).hidden = true;
+    try {
+      if (rate === null) throw new CalculatorError('Enter a conversion rate.');
+      const r = marginRequired(instrument, lots, price, leverage, rate, equity);
+
+      $('outMargin').textContent = money(r.margin, account);
+      $('outNotional').textContent = money(r.notional, account);
+      $('outFree').textContent = r.freeMargin === null ? 'n/a' : money(r.freeMargin, account);
+      if (r.freeMargin !== null) {
+        ($('outFree') as HTMLElement).style.color =
+          r.freeMargin < 0 ? 'var(--danger)' : '';
+      }
+      $('outCap').textContent = `${r.retailLeverageCap}:1`;
+      $('outCapMargin').textContent = money(r.marginAtRetailCap, account);
+
+      const warnings: string[] = [];
+      if (r.aboveRetailCap) {
+        warnings.push(
+          `${num(leverage, 0)}:1 is above the ${r.retailLeverageCap}:1 retail cap for this asset class in the UK and EEA. At the cap this position needs ${money(r.marginAtRetailCap, account)}.`,
+        );
+      }
+      if (r.freeMargin !== null && r.freeMargin < 0) {
+        warnings.push('This position needs more margin than the equity entered, so it cannot be opened.');
+      } else if (r.freeMargin !== null && r.freeMargin < r.margin) {
+        warnings.push('This single position uses more than half your equity as margin, leaving little room for adverse movement before a margin call.');
+      }
+
+      $('warnings').replaceChildren(...warnings.map((text) => {
+        const li = document.createElement('li');
+        li.className = 'rounded-lg px-3 py-2 text-xs leading-snug';
+        li.style.background = 'var(--warn-soft)';
+        li.style.color = 'var(--warn)';
+        li.textContent = text;
+        return li;
+      }));
+    } catch (err) {
+      for (const id of ['outMargin', 'outNotional', 'outFree', 'outCap', 'outCapMargin']) {
+        $(id).textContent = '—';
+      }
+      $('warnings').replaceChildren();
+      if (err instanceof CalculatorError) {
+        $('error').textContent = err.message;
+        ($('error') as HTMLElement).hidden = false;
+      }
+    }
+  }
+
+  form.addEventListener('input', render);
+  form.addEventListener('change', render);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  render();
+</script>

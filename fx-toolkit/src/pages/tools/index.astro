@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import OfferSlot from '../../components/OfferSlot.astro';
+import { getCountryWithDevOverride } from '../../lib/geo.ts';
+import { TOOL_GROUPS, toolsInGroup } from '../../config/tools.ts';
+
+const country = getCountryWithDevOverride(Astro.request, Astro.url);
+const title = 'Trading Tools';
+const description =
+  'Free trading calculators and analysis tools — position sizing, statement analysis, prop firm simulation, risk of ruin, pip value, margin and broker licence checks.';
+---
+
+<Base title={title} description={description}>
+  <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Tools</h1>
+  <p class="mt-3 max-w-2xl leading-relaxed" style="color: var(--text-muted)">
+    All free, no account needed, and everything is computed in your browser.
+  </p>
+
+  {TOOL_GROUPS.map((group) => (
+    <section class="mt-10">
+      <h2 class="text-lg font-bold tracking-tight">{group}</h2>
+      <div class="mt-3 grid gap-4 sm:grid-cols-2">
+        {toolsInGroup(group).map((tool) => (
+          <a href={tool.href} class="card block p-5 no-underline">
+            <h3 class="font-semibold">{tool.name}</h3>
+            <p class="mt-1.5 text-sm leading-relaxed" style="color: var(--text-muted)">
+              {tool.blurb}
+            </p>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <div class="mt-12 max-w-md">
+    <OfferSlot country={country} prefer={['software', 'propFirm', 'broker']} />
+  </div>
+</Base>

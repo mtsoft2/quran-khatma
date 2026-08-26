@@ -1,0 +1,223 @@
+---
+import Base from '../../layouts/Base.astro';
+import OfferSlot from '../../components/OfferSlot.astro';
+import { getCountryWithDevOverride } from '../../lib/geo.ts';
+
+const country = getCountryWithDevOverride(Astro.request, Astro.url);
+const title = 'Risk of Ruin Calculator';
+const description =
+  'The probability that a losing streak takes your account down before your edge plays out. Simulates thousands of sequences from your win rate, reward-to-risk and risk per trade.';
+
+const faqs = [
+  {
+    q: 'What counts as ruin?',
+    a: 'A drawdown deep enough that you would stop, which you set yourself. A percentage risk rule never technically reaches zero — each loss shrinks the next position — so a fixed threshold is the meaningful definition. Most people stop long before zero anyway, whether they planned to or not.',
+  },
+  {
+    q: 'I have a positive edge. Why is my risk of ruin not zero?',
+    a: 'Because an edge is a long-run average and losing streaks are short-run events. Even a strong edge produces runs of consecutive losses, and if your risk per trade is large enough, one of those runs ends the account before the average arrives. That gap between having an edge and surviving to use it is what this measures.',
+  },
+  {
+    q: 'Why does halving risk per trade cut ruin so sharply?',
+    a: 'Because the losses compound. Ten consecutive losses at 1% leaves about 90% of the account; at 5% it leaves about 60%; at 10% about 35%. The streak is the same length in each case — only the damage differs, and it differs non-linearly.',
+  },
+  {
+    q: 'Where do I get realistic inputs?',
+    a: 'From your own history rather than your intentions. The Statement Analyser reads an MT4, MT5 or cTrader export and gives you a real win rate and average win-to-loss ratio to put in here.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebApplication', name: title, applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Any', description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+    { '@type': 'FAQPage', mainEntity: faqs.map((f) => ({
+        '@type': 'Question', name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  ],
+};
+
+const fields = [
+  { id: 'winRatePct', label: 'Win rate (%)', value: '45' },
+  { id: 'rewardRisk', label: 'Reward : risk', value: '1.5' },
+  { id: 'riskPerTradePct', label: 'Risk per trade (%)', value: '2' },
+  { id: 'ruinThresholdPct', label: 'Ruin threshold (% drawdown)', value: '50' },
+  { id: 'trades', label: 'Trades ahead', value: '250' },
+];
+---
+
+<Base title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Risk of Ruin Calculator</h1>
+  <p class="mt-3 max-w-2xl leading-relaxed" style="color: var(--text-muted)">
+    Having an edge and surviving long enough to use it are different questions. This answers the
+    second one.
+  </p>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+    <form id="calc" class="card self-start p-5" novalidate>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {fields.map((f) => (
+          <div>
+            <label class="label" for={f.id}>{f.label}</label>
+            <input class="field" id={f.id} type="number" inputmode="decimal" min="0" step="any" value={f.value} />
+          </div>
+        ))}
+      </div>
+      <p class="mt-3 text-xs leading-snug" style="color: var(--text-muted)">
+        Risk is applied to current equity, not the starting balance — which is what a percentage
+        rule actually does.
+      </p>
+      <p id="error" class="mt-4 rounded-lg px-3 py-2 text-sm" hidden
+         style="background: var(--danger-soft); color: var(--danger)"></p>
+    </form>
+
+    <div class="flex flex-col gap-5">
+      <section class="card p-5" aria-live="polite">
+        <p class="label">Risk of ruin</p>
+        <p class="num text-5xl font-bold tracking-tight" id="outProb">—</p>
+        <p class="mt-1.5 text-sm leading-snug" id="outNote" style="color: var(--text-muted)"></p>
+
+        <dl class="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <div><dt class="label">Edge per trade</dt><dd class="num font-semibold" id="outEdge">—</dd></div>
+          <div><dt class="label">Median outcome</dt><dd class="num font-semibold" id="outFinal">—</dd></div>
+          <div><dt class="label">Median worst drawdown</dt><dd class="num font-semibold" id="outDd">—</dd></div>
+          <div><dt class="label">Break-even win rate</dt><dd class="num font-semibold" id="outBreakeven">—</dd></div>
+        </dl>
+
+        <div class="mt-5">
+          <p class="label">Ruin at other risk levels</p>
+          <div class="mt-2 flex flex-col gap-2" id="ladder"></div>
+        </div>
+
+        <ul class="mt-4 flex flex-col gap-2" id="warnings"></ul>
+      </section>
+      <OfferSlot country={country} prefer={['software', 'propFirm', 'broker']} />
+    </div>
+  </div>
+
+  <section class="mt-14 max-w-3xl">
+    <h2 class="text-xl font-bold tracking-tight">Common questions</h2>
+    <div class="mt-4 flex flex-col gap-5">
+      {faqs.map((f) => (
+        <div>
+          <h3 class="font-semibold">{f.q}</h3>
+          <p class="mt-1 leading-relaxed" style="color: var(--text-muted)">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { riskOfRuin, CalculatorError } from '../../lib/calculators.ts';
+  import { num } from '../../lib/ui.ts';
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const val = (id: string) => parseFloat(($(id) as HTMLInputElement).value);
+  const form = $('calc') as HTMLFormElement;
+  const pct = (v: number, dp = 1) => `${(v * 100).toFixed(dp)}%`;
+
+  const LADDER = [0.5, 1, 2, 3, 5, 10];
+
+  function bar(label: string, probability: number, highlight: boolean) {
+    const row = document.createElement('div');
+    const width = Math.min(100, probability * 100);
+    row.innerHTML = `
+      <div class="flex justify-between text-xs">
+        <span style="${highlight ? 'font-weight:700' : ''}">${label}</span>
+        <span class="num">${pct(probability)}</span>
+      </div>
+      <div style="height:6px;border-radius:999px;background:var(--surface-2);margin-top:3px">
+        <div style="height:100%;border-radius:999px;width:${width.toFixed(1)}%;
+                    background:${probability > 0.25 ? 'var(--danger)' : probability > 0.05 ? 'var(--warn)' : 'var(--positive)'}"></div>
+      </div>`;
+    return row;
+  }
+
+  function render() {
+    ($('error') as HTMLElement).hidden = true;
+    try {
+      const input = {
+        winRatePct: val('winRatePct'),
+        rewardRisk: val('rewardRisk'),
+        riskPerTradePct: val('riskPerTradePct'),
+        ruinThresholdPct: val('ruinThresholdPct'),
+        trades: val('trades'),
+        seed: 4242,
+      };
+      const r = riskOfRuin(input);
+
+      $('outProb').textContent = pct(r.probability);
+      ($('outProb') as HTMLElement).style.color =
+        r.probability > 0.25 ? 'var(--danger)'
+        : r.probability > 0.05 ? 'var(--warn)' : 'var(--positive)';
+      $('outNote').textContent =
+        `Chance of a ${input.ruinThresholdPct}% drawdown within ${input.trades} trades, ` +
+        `across ${r.trials.toLocaleString()} simulated sequences.`;
+
+      $('outEdge').textContent = `${r.edgePerTradeR >= 0 ? '+' : ''}${num(r.edgePerTradeR, 2)}R`;
+      ($('outEdge') as HTMLElement).style.color =
+        r.edgePerTradeR > 0 ? 'var(--positive)' : 'var(--danger)';
+      $('outFinal').textContent = `${num(r.medianFinalPct, 0)}% of start`;
+      $('outDd').textContent = `${num(r.medianMaxDrawdownPct, 1)}%`;
+      // p*R - (1-p) = 0  =>  p = 1 / (1 + R)
+      $('outBreakeven').textContent = `${num(100 / (1 + input.rewardRisk), 1)}%`;
+
+      $('ladder').replaceChildren(
+        ...LADDER.map((risk) =>
+          bar(
+            `${risk}% per trade`,
+            riskOfRuin({ ...input, riskPerTradePct: risk, trials: 2000 }).probability,
+            Math.abs(risk - input.riskPerTradePct) < 1e-9,
+          ),
+        ),
+      );
+
+      const warnings: string[] = [];
+      if (r.edgePerTradeR <= 0) {
+        warnings.push(
+          `At ${input.rewardRisk}:1 you need to win more than ${num(100 / (1 + input.rewardRisk), 1)}% of the time to break even. Below that, ruin is a matter of when rather than whether, and reducing risk per trade only slows it down.`,
+        );
+      }
+      if (r.probability > 0.2) {
+        warnings.push(
+          'More than one sequence in five ends at your ruin threshold. Halving risk per trade typically cuts this by far more than half.',
+        );
+      }
+      if (input.riskPerTradePct >= 5) {
+        warnings.push(
+          `At ${input.riskPerTradePct}% per trade, ten consecutive losses would leave about ${num(Math.pow(1 - input.riskPerTradePct / 100, 10) * 100, 0)}% of the account. Streaks of that length are ordinary, not exceptional.`,
+        );
+      }
+
+      $('warnings').replaceChildren(...warnings.map((text) => {
+        const li = document.createElement('li');
+        li.className = 'rounded-lg px-3 py-2 text-xs leading-snug';
+        li.style.background = 'var(--warn-soft)';
+        li.style.color = 'var(--warn)';
+        li.textContent = text;
+        return li;
+      }));
+    } catch (err) {
+      for (const id of ['outProb', 'outEdge', 'outFinal', 'outDd', 'outBreakeven']) {
+        $(id).textContent = '—';
+      }
+      $('ladder').replaceChildren();
+      $('warnings').replaceChildren();
+      if (err instanceof CalculatorError) {
+        $('error').textContent = err.message;
+        ($('error') as HTMLElement).hidden = false;
+      }
+    }
+  }
+
+  let pending: number | undefined;
+  const schedule = () => { clearTimeout(pending); pending = window.setTimeout(render, 120); };
+  form.addEventListener('input', schedule);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  render();
+</script>

@@ -1,0 +1,430 @@
+---
+import Base from '../../layouts/Base.astro';
+import OfferSlot from '../../components/OfferSlot.astro';
+import { getCountryWithDevOverride } from '../../lib/geo.ts';
+import { PRESETS } from '../../lib/prop-firm.ts';
+
+const country = getCountryWithDevOverride(Astro.request, Astro.url);
+
+const title = 'Prop Firm Challenge Simulator';
+const description =
+  'Estimate your probability of passing a proprietary trading evaluation before you pay the fee. Models profit targets, daily loss limits, static and trailing drawdown, and time limits.';
+
+const faqs = [
+  {
+    q: 'Why simulate instead of just calculating?',
+    a: 'A profit target looks like arithmetic, but the binding constraints are the loss limits, and whether you reach the target before tripping one is path-dependent. Two accounts with identical win rates and identical targets can end very differently depending on the order the wins and losses arrive in. Running the account forward thousands of times gives you the distribution rather than one convenient path.',
+  },
+  {
+    q: 'What is the difference between static and trailing drawdown?',
+    a: 'A static limit is measured from your starting balance and never moves. A trailing limit follows your peak balance upward, so profitable trading raises the floor beneath you and a subsequent loss can breach it at a balance that would have been perfectly safe under a static rule. Trailing limits are materially harder at the same headline percentage.',
+  },
+  {
+    q: 'Why does it not show how much I would earn?',
+    a: 'Because that would require assuming a funded account performs the way the evaluation did, which is exactly the assumption that makes these products look better than they are. What is shown instead is the probability of passing and what the attempts are expected to cost, both of which follow directly from your own inputs.',
+  },
+  {
+    q: 'What is expected cost to pass?',
+    a: 'The fee divided by the pass probability. If you pass one attempt in four, each successful evaluation costs four fees on average. It is the number worth comparing against what a funded account is actually worth to you.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication', name: title, applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Any', description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question', name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+  ],
+};
+
+const numberField = (id: string, label: string, value: string, step = 'any') => ({ id, label, value, step });
+
+const accountFields = [
+  numberField('accountSize', 'Account size', '100000'),
+  numberField('fee', 'Evaluation fee', '500'),
+  numberField('maxDailyLossPct', 'Daily loss limit (%)', '5'),
+  numberField('maxDrawdownPct', 'Max drawdown (%)', '10'),
+];
+
+const traderFields = [
+  numberField('winRatePct', 'Win rate (%)', '45'),
+  numberField('rewardRisk', 'Reward : risk', '1.5'),
+  numberField('riskPerTradePct', 'Risk per trade (%)', '1'),
+  numberField('tradesPerDay', 'Trades per day', '3', '1'),
+];
+---
+
+<Base title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Prop Firm Challenge Simulator</h1>
+  <p class="mt-3 max-w-2xl leading-relaxed" style="color: var(--text-muted)">
+    Evaluations are sold on the profit target. What actually decides the outcome is whether you
+    reach it before tripping a loss limit. This runs your account forward thousands of times to
+    show how often that happens.
+  </p>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+    <form id="sim" class="card self-start p-5" novalidate>
+      <div>
+        <label class="label" for="preset">Evaluation shape</label>
+        <select class="field" id="preset">
+          {Object.entries(PRESETS).map(([key, preset]) => (
+            <option value={key}>{preset.label}</option>
+          ))}
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        {accountFields.map((f) => (
+          <div>
+            <label class="label" for={f.id}>{f.label}</label>
+            <input class="field" id={f.id} type="number" inputmode="decimal" min="0"
+                   step={f.step} value={f.value} />
+          </div>
+        ))}
+        <div>
+          <label class="label" for="drawdownType">Drawdown type</label>
+          <select class="field" id="drawdownType">
+            <option value="static">Static (from start)</option>
+            <option value="trailing">Trailing (from peak)</option>
+          </select>
+        </div>
+        <div>
+          <label class="label" for="phaseCount">Phases</label>
+          <select class="field" id="phaseCount">
+            <option value="1">One phase</option>
+            <option value="2" selected>Two phases</option>
+          </select>
+        </div>
+      </div>
+
+      <fieldset class="mt-5" style="border-top: 1px solid var(--border)">
+        <legend class="label mt-4">Phase targets</legend>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label class="label" for="p1Target">Phase 1 target (%)</label>
+            <input class="field" id="p1Target" type="number" min="0" step="any" value="8" />
+          </div>
+          <div>
+            <label class="label" for="p1Days">Phase 1 day limit</label>
+            <input class="field" id="p1Days" type="number" min="0" step="1" value="0" />
+          </div>
+          <div>
+            <label class="label" for="p1MinDays">Phase 1 min days</label>
+            <input class="field" id="p1MinDays" type="number" min="0" step="1" value="3" />
+          </div>
+        </div>
+        <div class="mt-4 grid gap-4 sm:grid-cols-3" id="phase2Row">
+          <div>
+            <label class="label" for="p2Target">Phase 2 target (%)</label>
+            <input class="field" id="p2Target" type="number" min="0" step="any" value="5" />
+          </div>
+          <div>
+            <label class="label" for="p2Days">Phase 2 day limit</label>
+            <input class="field" id="p2Days" type="number" min="0" step="1" value="0" />
+          </div>
+          <div>
+            <label class="label" for="p2MinDays">Phase 2 min days</label>
+            <input class="field" id="p2MinDays" type="number" min="0" step="1" value="3" />
+          </div>
+        </div>
+        <p class="mt-2 text-xs" style="color: var(--text-muted)">A day limit of 0 means unlimited.</p>
+      </fieldset>
+
+      <fieldset class="mt-5" style="border-top: 1px solid var(--border)">
+        <legend class="label mt-4">Your trading</legend>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {traderFields.map((f) => (
+            <div>
+              <label class="label" for={f.id}>{f.label}</label>
+              <input class="field" id={f.id} type="number" inputmode="decimal" min="0"
+                     step={f.step} value={f.value} />
+            </div>
+          ))}
+        </div>
+        <p class="mt-3 text-xs leading-snug" style="color: var(--text-muted)">
+          Use figures from your own trading history rather than what you hope to achieve. The
+          Statement Analyser will give you a real win rate and average reward-to-risk.
+        </p>
+      </fieldset>
+
+      <p id="error" class="mt-4 rounded-lg px-3 py-2 text-sm" hidden
+         style="background: var(--danger-soft); color: var(--danger)"></p>
+    </form>
+
+    <div class="flex flex-col gap-5">
+      <section class="card p-5" aria-live="polite">
+        <p class="label">Probability of passing</p>
+        <p class="num text-5xl font-bold tracking-tight" id="passRate">—</p>
+        <p class="mt-1.5 text-sm leading-snug" id="passNote" style="color: var(--text-muted)"></p>
+
+        <dl class="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <div>
+            <dt class="label">Expected attempts</dt>
+            <dd class="num font-semibold" id="attempts">—</dd>
+          </div>
+          <div>
+            <dt class="label">Expected cost to pass</dt>
+            <dd class="num font-semibold" id="cost">—</dd>
+          </div>
+          <div>
+            <dt class="label">Median days</dt>
+            <dd class="num font-semibold" id="medianDays">—</dd>
+          </div>
+          <div>
+            <dt class="label">Edge per trade</dt>
+            <dd class="num font-semibold" id="edge">—</dd>
+          </div>
+        </dl>
+
+        <div class="mt-5">
+          <p class="label">Where accounts fail</p>
+          <div class="mt-2 flex flex-col gap-2" id="failures"></div>
+        </div>
+
+        <div class="mt-5" id="phaseRates"></div>
+
+        <div class="mt-5 rounded-lg p-3 text-sm" id="levels" style="background: var(--surface-2)"></div>
+
+        <ul class="mt-4 flex flex-col gap-2" id="warnings"></ul>
+      </section>
+
+      <OfferSlot country={country} prefer={['propFirm', 'software', 'broker']} />
+    </div>
+  </div>
+
+  <section class="mt-14 max-w-3xl">
+    <h2 class="text-xl font-bold tracking-tight">Before you pay a fee</h2>
+    <p class="mt-2 leading-relaxed" style="color: var(--text-muted)">
+      Evaluation accounts are simulated. The fee is payable up front regardless of outcome, and
+      most participants do not pass. Passing is not an offer of employment or of a live trading
+      account, and the profit split applies to simulated profits under whatever terms the firm
+      sets. Read the rules document rather than the marketing page — the daily loss definition,
+      how drawdown is measured, and what counts as a trading day differ between firms and decide
+      most outcomes.
+    </p>
+
+    <h2 class="mt-12 text-xl font-bold tracking-tight">Common questions</h2>
+    <div class="mt-4 flex flex-col gap-5">
+      {faqs.map((f) => (
+        <div>
+          <h3 class="font-semibold">{f.q}</h3>
+          <p class="mt-1 leading-relaxed" style="color: var(--text-muted)">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import {
+    simulate, ruleLevels, edgePerTrade, PRESETS, PropFirmError,
+    type ChallengeRules, type TraderModel, type DrawdownType, type FailureReason,
+  } from '../../lib/prop-firm.ts';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const val = (id: string) => parseFloat(($(id) as HTMLInputElement).value);
+  const form = $<HTMLFormElement>('sim');
+
+  const FAILURE_LABEL: Record<FailureReason, string> = {
+    'daily-loss': 'Daily loss limit',
+    'max-drawdown': 'Maximum drawdown',
+    'time-limit': 'Ran out of time',
+  };
+
+  const money = (v: number) =>
+    new Intl.NumberFormat(undefined, {
+      style: 'currency', currency: 'USD', maximumFractionDigits: 0,
+    }).format(v);
+  const pct = (v: number, dp = 1) => `${(v * 100).toFixed(dp)}%`;
+
+  function readRules(): ChallengeRules {
+    const phaseCount = Number(($('phaseCount') as HTMLSelectElement).value);
+    const phases = [
+      { targetPct: val('p1Target'), maxDays: val('p1Days'), minTradingDays: val('p1MinDays') },
+    ];
+    if (phaseCount === 2) {
+      phases.push({
+        targetPct: val('p2Target'), maxDays: val('p2Days'), minTradingDays: val('p2MinDays'),
+      });
+    }
+    return {
+      accountSize: val('accountSize'),
+      fee: val('fee'),
+      maxDailyLossPct: val('maxDailyLossPct'),
+      maxDrawdownPct: val('maxDrawdownPct'),
+      drawdownType: ($('drawdownType') as HTMLSelectElement).value as DrawdownType,
+      phases,
+    };
+  }
+
+  const readTrader = (): TraderModel => ({
+    winRatePct: val('winRatePct'),
+    rewardRisk: val('rewardRisk'),
+    riskPerTradePct: val('riskPerTradePct'),
+    tradesPerDay: val('tradesPerDay'),
+  });
+
+  function bar(label: string, count: number, total: number) {
+    const share = total > 0 ? count / total : 0;
+    const row = document.createElement('div');
+    row.innerHTML = `
+      <div class="flex justify-between text-xs"><span>${label}</span>
+        <span class="num">${(share * 100).toFixed(1)}%</span></div>
+      <div style="height:6px;border-radius:999px;background:var(--surface-2);margin-top:3px">
+        <div style="height:100%;border-radius:999px;background:var(--warn);width:${(share * 100).toFixed(1)}%"></div>
+      </div>`;
+    return row;
+  }
+
+  function render() {
+    $('error').hidden = true;
+    try {
+      const rules = readRules();
+      const trader = readTrader();
+      const result = simulate(rules, trader, 5000, 12345);
+      const levels = ruleLevels(rules);
+      const edge = edgePerTrade(rules, trader);
+
+      $('passRate').textContent = pct(result.overallPassRate);
+      $('passRate').style.color =
+        result.overallPassRate >= 0.5 ? 'var(--positive)'
+        : result.overallPassRate >= 0.2 ? 'var(--warn)' : 'var(--danger)';
+      $('passNote').textContent =
+        `Out of ${result.trials.toLocaleString()} simulated attempts with these rules and this trading model.`;
+
+      $('attempts').textContent =
+        result.expectedAttempts === null ? 'never passed' : result.expectedAttempts.toFixed(1);
+      $('cost').textContent =
+        result.expectedCostToPass === null ? 'n/a' : money(result.expectedCostToPass);
+      $('medianDays').textContent =
+        result.medianDaysToPass === null ? 'n/a' : `${result.medianDaysToPass} days`;
+      $('edge').textContent = `${edge >= 0 ? '+' : ''}${money(edge)}`;
+      $('edge').style.color = edge > 0 ? 'var(--positive)' : 'var(--danger)';
+
+      const totalFailures =
+        result.failures['daily-loss'] + result.failures['max-drawdown'] + result.failures['time-limit'];
+      $('failures').replaceChildren(
+        ...(Object.keys(FAILURE_LABEL) as FailureReason[]).map((reason) =>
+          bar(FAILURE_LABEL[reason], result.failures[reason], result.trials),
+        ),
+      );
+
+      const phaseBox = $('phaseRates');
+      if (result.phasePassRates.length > 1) {
+        phaseBox.innerHTML =
+          `<p class="label">Per phase</p><div class="mt-1 flex gap-4 text-sm">` +
+          result.phasePassRates
+            .map((rate, i) => `<span>Phase ${i + 1}: <strong class="num">${pct(rate, 0)}</strong></span>`)
+            .join('') + `</div>`;
+      } else {
+        phaseBox.innerHTML = '';
+      }
+
+      $('levels').innerHTML =
+        `<p class="font-semibold">The levels you are actually watching</p>
+         <p class="mt-1 leading-snug" style="color:var(--text-muted)">
+           Daily loss floor <span class="num">${money(levels.dailyLossFloor)}</span> ·
+           ${rules.drawdownType === 'static'
+             ? `drawdown floor <span class="num">${money(levels.staticDrawdownFloor)}</span>`
+             : `trailing floor starts at <span class="num">${money(levels.staticDrawdownFloor)}</span> and follows your peak up`} ·
+           target ${levels.phaseTargets.map((t) => `<span class="num">${money(t)}</span>`).join(' then ')}
+         </p>`;
+
+      const warnings: string[] = [];
+      if (edge <= 0) {
+        warnings.push(
+          'This trading model loses money on average, so any pass is luck rather than skill. Fix the edge before paying a fee.',
+        );
+      }
+      if (trader.riskPerTradePct * trader.tradesPerDay >= rules.maxDailyLossPct) {
+        warnings.push(
+          `Risking ${trader.riskPerTradePct}% across ${trader.tradesPerDay} trades a day means a single losing day can breach the ${rules.maxDailyLossPct}% daily limit outright.`,
+        );
+      }
+      if (result.overallPassRate > 0 && result.expectedCostToPass! > rules.fee * 3) {
+        warnings.push(
+          `At this pass rate you should expect to pay about ${money(result.expectedCostToPass!)} in fees before clearing one evaluation, not ${money(rules.fee)}.`,
+        );
+      }
+      if (totalFailures > 0 && result.failures['daily-loss'] / result.trials > 0.4) {
+        warnings.push(
+          'The daily loss limit, not the profit target, is what is ending most of these attempts. Reducing risk per trade helps more than trading more often.',
+        );
+      }
+
+      $('warnings').replaceChildren(
+        ...warnings.map((text) => {
+          const li = document.createElement('li');
+          li.className = 'rounded-lg px-3 py-2 text-xs leading-snug';
+          li.style.background = 'var(--warn-soft)';
+          li.style.color = 'var(--warn)';
+          li.textContent = text;
+          return li;
+        }),
+      );
+    } catch (err) {
+      if (err instanceof PropFirmError) {
+        $('error').textContent = err.message;
+        $('error').hidden = false;
+      }
+    }
+  }
+
+  function applyPreset() {
+    const key = ($('preset') as HTMLSelectElement).value;
+    if (key === 'custom') return;
+    const preset = PRESETS[key as keyof typeof PRESETS];
+    ($('maxDailyLossPct') as HTMLInputElement).value = String(preset.maxDailyLossPct);
+    ($('maxDrawdownPct') as HTMLInputElement).value = String(preset.maxDrawdownPct);
+    ($('drawdownType') as HTMLSelectElement).value = preset.drawdownType;
+    ($('phaseCount') as HTMLSelectElement).value = String(preset.phases.length);
+    ($('p1Target') as HTMLInputElement).value = String(preset.phases[0]!.targetPct);
+    ($('p1Days') as HTMLInputElement).value = String(preset.phases[0]!.maxDays);
+    ($('p1MinDays') as HTMLInputElement).value = String(preset.phases[0]!.minTradingDays);
+    if (preset.phases[1]) {
+      ($('p2Target') as HTMLInputElement).value = String(preset.phases[1].targetPct);
+      ($('p2Days') as HTMLInputElement).value = String(preset.phases[1].maxDays);
+      ($('p2MinDays') as HTMLInputElement).value = String(preset.phases[1].minTradingDays);
+    }
+    syncPhaseVisibility();
+  }
+
+  function syncPhaseVisibility() {
+    $('phase2Row').hidden = ($('phaseCount') as HTMLSelectElement).value === '1';
+  }
+
+  let pending: number | undefined;
+  const scheduleRender = () => {
+    clearTimeout(pending);
+    pending = window.setTimeout(render, 120);
+  };
+
+  $('preset').addEventListener('change', () => { applyPreset(); render(); });
+  $('phaseCount').addEventListener('change', () => { syncPhaseVisibility(); render(); });
+  form.addEventListener('input', (e) => {
+    // Editing a rule by hand means it is no longer one of the presets.
+    const id = (e.target as HTMLElement).id;
+    if (id !== 'preset' && ['maxDailyLossPct', 'maxDrawdownPct', 'p1Target', 'p2Target'].includes(id)) {
+      ($('preset') as HTMLSelectElement).value = 'custom';
+    }
+    scheduleRender();
+  });
+  form.addEventListener('change', scheduleRender);
+  form.addEventListener('submit', (e) => e.preventDefault());
+
+  syncPhaseVisibility();
+  render();
+</script>

@@ -50,7 +50,7 @@ not.
 ### Verifying it
 
 ```bash
-npm test          # 14 tests, including every restricted country and both sentinels
+npm test          # 67 tests, including every restricted country and both sentinels
 npm run dev
 curl -s -H 'cf-ipcountry: US' localhost:4321/tools/position-size-calculator | grep -c 'sponsored'   # 1
 curl -s -H 'cf-ipcountry: GB' localhost:4321/tools/position-size-calculator | grep -c 'sponsored'   # 0
@@ -58,6 +58,41 @@ curl -s -H 'cf-ipcountry: GB' localhost:4321/tools/position-size-calculator | gr
 
 In `astro dev` only, `?geo=GB` overrides the lookup — there is no edge in front of
 the dev server to set the header. It is ignored in production.
+
+## The tools
+
+| Tool | What it does |
+|---|---|
+| Position Size Calculator | Lot size from balance, risk and stop; margin, effective leverage, and whether a UK/EEA retail account may open it |
+| Statement Analyser | Parses MT4/MT5/cTrader exports in-browser; headline metric is cost drag — commission and swap as a share of gross winnings |
+| Prop Firm Simulator | Monte Carlo over profit targets, daily loss, static/trailing drawdown and time limits; reports pass probability and expected cost to pass |
+| Risk of Ruin | Probability a losing streak ends the account before the edge plays out, with a risk-per-trade ladder |
+| Pip Value | Pip value in the account currency, conversion handled automatically |
+| Margin | Margin at any leverage next to margin at the retail cap |
+| Broker Licence Checker | Routes to the official register for the visitor's country and teaches them to read it |
+
+`src/config/tools.ts` is the single catalogue. Navigation, the home page and `/tools`
+all read from it, and a test fails if a page exists without a catalogue entry or
+vice versa.
+
+### Design notes worth keeping
+
+**Statement parsing is header-driven, not vendor-specific.** MT4, MT5 and cTrader
+emit the same columns under different names, so one mapper matches column aliases
+and handles all three plus arbitrary CSV. MT4 and MT5 both emit two columns called
+"Time" and two called "Price"; the first pair is the open, the second the close.
+
+**Drawdown percentage needs the opening balance.** Measured against cumulative
+profit, an ordinary dip reads as an 85% drawdown. The parser captures the opening
+deposit from the balance row and the percentage is taken against peak equity; with
+no opening balance, only the currency amount is shown.
+
+**The licence checker deliberately holds no licence data.** Register data changes
+constantly and a stale copy saying a firm is regulated when it no longer is would
+be worse than no tool. It links to the source instead.
+
+**Wins are judged after costs.** A trade that gained on price but lost more to
+commission and swap is a losing trade, because that is what it did to the balance.
 
 ## Adding an affiliate partner
 
@@ -74,7 +109,8 @@ All shipped entries are placeholders with dead links and `enabled: false`.
 
 ## Setup checklist before launch
 
-- [ ] Sign partners and replace the placeholder offers
+- [ ] Sign partners and replace the placeholder offers (all 7 tools have slots wired)
+- [ ] Deploy to Cloudflare Pages — never yet deployed, only run locally
 - [ ] Point a real domain at the deployment and update `SITE.url` in
       `src/config/site.ts` **and** `site` in `astro.config.mjs`
 - [ ] Update the sitemap URL in `public/robots.txt`
