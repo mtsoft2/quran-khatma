@@ -1,0 +1,52 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../config/site.ts';
+export const prerender = true;
+---
+
+<Base
+  title="Affiliate Disclosure"
+  description={`How ${SITE.name} is paid, which links are commercial, and where broker promotions are withheld.`}
+>
+  <div class="max-w-2xl">
+    <h1 class="text-3xl font-bold tracking-tight">Affiliate disclosure</h1>
+
+    <p class="mt-4 leading-relaxed">
+      Some links on this site earn us a commission. This page explains which ones, and what we do
+      not do.
+    </p>
+
+    <h2 class="mt-10 text-xl font-bold tracking-tight">Labelling</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Every commercial link is marked <em>Paid partnership</em> where it appears, and carries the
+      <code>rel="sponsored"</code> attribute. If a link is not labelled, we are not being paid for
+      it.
+    </p>
+
+    <h2 class="mt-10 text-xl font-bold tracking-tight">Where broker promotions are not shown</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Promoting a CFD or forex broker is a regulated activity in the United Kingdom and the
+      European Economic Area. We are not authorised by the FCA or any EEA regulator, so we do not
+      carry broker promotions to visitors in those countries. This is enforced on the server:
+      pages served to those visitors do not contain broker links at all.
+    </p>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      The tools, the numbers and the written content are identical everywhere. Only the
+      commercial slot differs.
+    </p>
+
+    <h2 class="mt-10 text-xl font-bold tracking-tight">What commissions do not affect</h2>
+    <ul class="mt-3 flex list-disc flex-col gap-2 pl-5 leading-relaxed" style="color: var(--text-muted)">
+      <li>Calculator results. No partner can influence a number on this site.</li>
+      <li>Reference data such as leverage caps and contract specifications.</li>
+      <li>Whether a tool is free. All of them are.</li>
+    </ul>
+
+    <h2 class="mt-10 text-xl font-bold tracking-tight">Simulated-account partners</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Where we link to proprietary trading firms, those are evaluations on simulated accounts.
+      The fee is payable in advance, most participants do not pass, and passing is not an offer of
+      employment or of a live trading account. We say so next to every such link.
+    </p>
+  </div>
+</Base>

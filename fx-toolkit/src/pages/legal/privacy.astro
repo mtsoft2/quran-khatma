@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../config/site.ts';
+export const prerender = true;
+---
+
+<Base
+  title="Privacy Policy"
+  description={`What data ${SITE.name} collects, what it does not, and your rights under the GDPR.`}
+>
+  <div class="max-w-2xl">
+    <h1 class="text-3xl font-bold tracking-tight">Privacy policy</h1>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">Calculator inputs stay in your browser</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Every calculation on this site runs locally in your browser. Your account balance, risk
+      settings and trade prices are never sent to us and never leave your device.
+    </p>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">Country detection</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Our hosting provider derives an approximate country from your IP address and passes it to
+      the page as a two-letter country code. We use it for one purpose: deciding which commercial
+      offers may lawfully be shown. We do not store it, and we do not store your IP address
+      alongside it.
+    </p>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">Cookies</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      This site sets no analytics or advertising cookies of its own. If that changes, we will ask
+      for your consent before any non-essential cookie is set, and you will be able to withdraw it
+      as easily as you gave it.
+    </p>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">Your rights</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Under the UK and EU GDPR you have rights of access, rectification, erasure, restriction,
+      objection and portability over personal data we hold about you. Since we do not operate
+      accounts and do not retain visitor data, in most cases we hold nothing to return. If you
+      believe we do, contact us and we will deal with it within one month.
+    </p>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">Third parties</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Following a link to a partner takes you to their site, governed by their privacy policy.
+      They may set their own cookies once you arrive. We have no control over that and no access
+      to what they collect.
+    </p>
+  </div>
+</Base>

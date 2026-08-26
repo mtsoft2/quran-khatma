@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../config/site.ts';
+export const prerender = true;
+---
+
+<Base
+  title="Terms of Use"
+  description={`Terms governing use of ${SITE.name}, including risk warnings and jurisdictional limits.`}
+>
+  <div class="max-w-2xl">
+    <h1 class="text-3xl font-bold tracking-tight">Terms of use</h1>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">No advice</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      {SITE.name} provides calculators and general information. Nothing on this site is
+      investment advice, a personal recommendation, or an offer or solicitation to buy or sell any
+      financial instrument. We do not know your circumstances and nothing here is tailored to
+      them. Where a decision matters, take advice from someone authorised to give it.
+    </p>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">Risk warning</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Trading leveraged products such as CFDs and rolling spot forex carries a high risk of losing
+      money rapidly. The majority of retail investor accounts lose money trading these products.
+      Past performance does not indicate future results. You should not trade money you cannot
+      afford to lose.
+    </p>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">Jurisdiction</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Any commercial offers relating to CFD or forex brokers that appear on this site are not
+      directed at, and must not be relied upon by, residents of the United Kingdom or the European
+      Economic Area. We take reasonable technical steps to prevent such offers being served to
+      those visitors. Nothing on this site is directed at any person in a jurisdiction where its
+      publication or availability would be contrary to local law.
+    </p>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">Accuracy and liability</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Calculations are provided as-is and without warranty. Contract specifications, pip
+      definitions and margin requirements differ between brokers and change over time; always
+      verify against your broker's own contract specification before trading. To the fullest
+      extent permitted by law we accept no liability for any loss arising from use of this site.
+    </p>
+
+    <h2 class="mt-8 text-xl font-bold tracking-tight">Third-party links</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      We link to third parties, some of them commercially. We do not control those sites and are
+      not responsible for their content, products or conduct. See our
+      <a href="/legal/affiliate-disclosure" style="color: var(--accent)">affiliate disclosure</a>.
+    </p>
+  </div>
+</Base>

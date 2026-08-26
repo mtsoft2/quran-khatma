@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site.ts';
+export const prerender = true;
+---
+
+<Base
+  title="About"
+  description={`What ${SITE.name} is, who it is for, and how it is funded.`}
+>
+  <div class="max-w-2xl">
+    <h1 class="text-3xl font-bold tracking-tight">About {SITE.name}</h1>
+
+    <p class="mt-4 leading-relaxed">
+      {SITE.name} publishes free calculators and reference material for people who trade
+      leveraged products. The tools are the product. They work the same for everyone, with no
+      account, no signup and no email wall.
+    </p>
+
+    <h2 class="mt-10 text-xl font-bold tracking-tight">How the site is funded</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Some links on this site are paid partnerships, and they are labelled as such wherever they
+      appear. We are not authorised by any financial regulator, and we do not want to be treated
+      as though we were — so we do not carry broker promotions to visitors in the UK or the EEA.
+      Visitors from those countries see the same tools and the same content, funded by
+      partnerships that fall outside financial promotion rules.
+    </p>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      No partner pays for a better calculation. The maths does not know who is sponsoring what.
+    </p>
+
+    <h2 class="mt-10 text-xl font-bold tracking-tight">What this site is not</h2>
+    <ul class="mt-3 flex list-disc flex-col gap-2 pl-5 leading-relaxed" style="color: var(--text-muted)">
+      <li>It is not investment advice or a personal recommendation.</li>
+      <li>It does not provide trading signals, copy trading or account management.</li>
+      <li>It does not hold client money or execute orders.</li>
+      <li>It does not tell you which broker is best for you.</li>
+    </ul>
+
+    <h2 class="mt-10 text-xl font-bold tracking-tight">Accuracy</h2>
+    <p class="mt-3 leading-relaxed" style="color: var(--text-muted)">
+      Contract sizes, pip definitions and leverage caps are checked against the published rules,
+      but brokers vary — some quote gold in different contract sizes, and some classify indices
+      differently. Always confirm against your own broker's contract specification before
+      trading. If you find something wrong, tell us and we will fix it.
+    </p>
+  </div>
+</Base>

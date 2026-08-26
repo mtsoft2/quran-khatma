@@ -1,0 +1,67 @@
+---
+/**
+ * The only component on the site that behaves differently by country.
+ *
+ * It is deliberately the single choke point for monetisation: pages ask for a
+ * slot, and this component decides what may lawfully fill it. Because the page
+ * is server-rendered, a restricted visitor's HTML never contains a broker link
+ * at all — it is not hidden, it is absent.
+ */
+import { offersFor } from '../config/monetization.ts';
+import { OFFERS, type Offer, type OfferKind } from '../config/offers.ts';
+
+interface Props {
+  /** ISO country code, or null when it could not be resolved. */
+  country: string | null;
+  /** Preference order. The first permitted kind with a live offer wins. */
+  prefer?: OfferKind[];
+}
+
+const { country, prefer = ['broker', 'propFirm', 'software', 'infrastructure'] } = Astro.props;
+const permitted = offersFor(country);
+
+const allowed = (kind: OfferKind): boolean =>
+  kind === 'broker' ? permitted.brokers
+  : kind === 'propFirm' ? permitted.propFirms
+  : kind === 'software' ? permitted.software
+  : permitted.infrastructure;
+
+let chosen: Offer | undefined;
+for (const kind of prefer) {
+  if (!allowed(kind)) continue;
+  chosen = OFFERS.find((o) => o.kind === kind && o.enabled);
+  if (chosen) break;
+}
+---
+
+{chosen && (
+  <aside class="card p-4" aria-label="Sponsored">
+    <p class="text-[0.68rem] font-semibold uppercase tracking-wider" style="color: var(--text-muted)">
+      Paid partnership
+    </p>
+    <h3 class="mt-1.5 font-semibold">{chosen.name}</h3>
+    <p class="mt-1 text-sm leading-relaxed" style="color: var(--text-muted)">{chosen.pitch}</p>
+    <a
+      href={chosen.url}
+      rel="sponsored nofollow noopener"
+      target="_blank"
+      class="mt-3 inline-block rounded-lg px-3.5 py-2 text-sm font-semibold"
+      style="background: var(--accent); color: var(--bg)"
+    >
+      {chosen.cta}
+    </a>
+    {chosen.kind === 'broker' && (
+      <p class="mt-3 text-xs leading-snug" style="color: var(--text-muted)">
+        CFDs are complex instruments and come with a high risk of losing money rapidly due to
+        leverage. You should consider whether you understand how CFDs work and whether you can
+        afford to take the high risk of losing your money.
+      </p>
+    )}
+    {chosen.kind === 'propFirm' && (
+      <p class="mt-3 text-xs leading-snug" style="color: var(--text-muted)">
+        Evaluation accounts are simulated. Fees are payable up front and most participants do not
+        pass. This is not an offer of employment or of a live trading account.
+      </p>
+    )}
+  </aside>
+)}

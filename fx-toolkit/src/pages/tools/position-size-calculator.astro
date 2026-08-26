@@ -1,0 +1,398 @@
+---
+import Base from '../../layouts/Base.astro';
+import OfferSlot from '../../components/OfferSlot.astro';
+import { getCountryWithDevOverride } from '../../lib/geo.ts';
+import { isRestricted } from '../../config/monetization.ts';
+import { INSTRUMENTS, ACCOUNT_CURRENCIES, RETAIL_LEVERAGE_CAP, ASSET_CLASS_LABEL } from '../../lib/instruments.ts';
+
+// Server-rendered so the country is known before any HTML is produced.
+const country = getCountryWithDevOverride(Astro.request, Astro.url);
+
+const title = 'Position Size Calculator';
+const description =
+  'Work out the exact lot size for any trade from your account balance, risk percentage and stop-loss. Includes pip value, margin, and the UK and EU retail leverage caps.';
+
+const faqs = [
+  {
+    q: 'How is position size calculated?',
+    a: 'Your risk in account currency (balance x risk %) is divided by the loss per unit if the stop is hit (the distance from entry to stop, converted into your account currency). That gives the number of units, which is then divided by the contract size to get lots.',
+  },
+  {
+    q: 'Why is AUD/USD capped at 20:1 and not 30:1?',
+    a: 'The 30:1 cap applies only to major currency pairs, which regulators define as any two of USD, EUR, JPY, GBP, CAD and CHF. The Australian dollar is not on that list, so AUD/USD is treated as a non-major pair and capped at 20:1 for retail clients in the UK and EEA.',
+  },
+  {
+    q: 'What is the conversion rate field for?',
+    a: 'Profit and loss accrue in the quote currency — the second currency in the pair. When that is not your account currency, the result has to be converted. If your account currency is one of the two legs the rate is worked out for you; for a cross such as GBP/JPY in a USD account, you supply it.',
+  },
+  {
+    q: 'Do the leverage caps apply to me?',
+    a: 'They apply to retail clients of brokers regulated in the UK or the EEA. Elective professional clients and clients of brokers outside those jurisdictions are not covered by them, though giving up retail status also gives up protections such as negative balance protection.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      name: title,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Any',
+      description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+  ],
+};
+---
+
+<Base title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Position Size Calculator</h1>
+  <p class="mt-3 max-w-2xl leading-relaxed" style="color: var(--text-muted)">
+    Enter your account details and the trade you are considering. The lot size that keeps your
+    loss at the risk you chose is calculated as you type — along with the margin it consumes and
+    whether a UK or EEA retail account is permitted to open it.
+  </p>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+    <!-- Inputs -->
+    <form id="calc" class="card self-start p-5" novalidate>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="label" for="instrument">Instrument</label>
+          <select class="field" id="instrument" name="instrument">
+            {INSTRUMENTS.map((i) => (
+              <option value={i.symbol} selected={i.symbol === 'EURUSD'}>{i.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label class="label" for="accountCurrency">Account currency</label>
+          <select class="field" id="accountCurrency" name="accountCurrency">
+            {ACCOUNT_CURRENCIES.map((c) => (
+              <option value={c} selected={c === 'USD'}>{c}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label class="label" for="balance">Account balance</label>
+          <input class="field" id="balance" name="balance" type="number" inputmode="decimal"
+                 min="0" step="any" value="10000" />
+        </div>
+
+        <div>
+          <label class="label" for="riskPercent">Risk per trade (%)</label>
+          <input class="field" id="riskPercent" name="riskPercent" type="number" inputmode="decimal"
+                 min="0" max="100" step="any" value="1" />
+        </div>
+
+        <div>
+          <label class="label" for="leverage">Broker leverage (x:1)</label>
+          <input class="field" id="leverage" name="leverage" type="number" inputmode="numeric"
+                 min="1" step="any" value="30" />
+        </div>
+
+        <div>
+          <label class="label" for="entryPrice">Entry price</label>
+          <input class="field" id="entryPrice" name="entryPrice" type="number" inputmode="decimal"
+                 min="0" step="any" value="1.10000" />
+        </div>
+
+        <div>
+          <label class="label" for="stopPrice">Stop-loss price</label>
+          <input class="field" id="stopPrice" name="stopPrice" type="number" inputmode="decimal"
+                 min="0" step="any" value="1.09500" />
+        </div>
+
+        <div class="sm:col-span-2" id="rateRow" hidden>
+          <label class="label" for="quoteToAccount">
+            Conversion rate <span id="rateHint" class="normal-case" style="font-weight:400"></span>
+          </label>
+          <input class="field" id="quoteToAccount" name="quoteToAccount" type="number"
+                 inputmode="decimal" min="0" step="any" value="1" />
+          <p class="mt-1.5 text-xs" style="color: var(--text-muted)">
+            Neither leg of this pair is your account currency, so the result has to be converted.
+          </p>
+        </div>
+      </div>
+
+      <p id="error" class="mt-4 rounded-lg px-3 py-2 text-sm" hidden
+         style="background: var(--danger-soft); color: var(--danger)"></p>
+    </form>
+
+    <!-- Results -->
+    <div class="flex flex-col gap-5">
+      <section class="card p-5" aria-live="polite">
+        <p class="label">Position size</p>
+        <p class="num text-4xl font-bold tracking-tight" id="outLots">—</p>
+        <p class="mt-1 text-sm" style="color: var(--text-muted)">
+          <span class="num" id="outUnits">—</span> units
+        </p>
+
+        <dl class="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <div>
+            <dt class="label">Risking</dt>
+            <dd class="num font-semibold" id="outRisk">—</dd>
+          </div>
+          <div>
+            <dt class="label">Stop distance</dt>
+            <dd class="num font-semibold" id="outPips">—</dd>
+          </div>
+          <div>
+            <dt class="label">Pip value / lot</dt>
+            <dd class="num font-semibold" id="outPipValue">—</dd>
+          </div>
+          <div>
+            <dt class="label">Notional</dt>
+            <dd class="num font-semibold" id="outNotional">—</dd>
+          </div>
+          <div>
+            <dt class="label">Margin required</dt>
+            <dd class="num font-semibold" id="outMargin">—</dd>
+          </div>
+          <div>
+            <dt class="label">Effective leverage</dt>
+            <dd class="num font-semibold" id="outEffLev">—</dd>
+          </div>
+        </dl>
+
+        <div class="mt-5 rounded-lg p-3 text-sm" id="capBox"
+             style="background: var(--surface-2)">
+          <p class="font-semibold" id="capTitle">—</p>
+          <p class="mt-1 leading-snug" id="capDetail" style="color: var(--text-muted)"></p>
+        </div>
+
+        <ul class="mt-4 flex flex-col gap-2" id="warnings"></ul>
+      </section>
+
+      <OfferSlot country={country} prefer={['broker', 'propFirm', 'software']} />
+    </div>
+  </div>
+
+  <!-- Reference + SEO content -->
+  <section class="mt-14 max-w-3xl">
+    <h2 class="text-xl font-bold tracking-tight">Retail leverage caps in the UK and EEA</h2>
+    <p class="mt-2 leading-relaxed" style="color: var(--text-muted)">
+      These are the maximum leverage levels a regulated broker may offer a retail client. They
+      come from the ESMA product intervention measures, which national regulators made permanent,
+      and the FCA's equivalent rules.
+    </p>
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr style="border-bottom: 1px solid var(--border)">
+            <th class="py-2 text-left font-semibold">Asset class</th>
+            <th class="py-2 text-right font-semibold">Max leverage</th>
+            <th class="py-2 text-right font-semibold">Margin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(RETAIL_LEVERAGE_CAP)
+            .sort(([, a], [, b]) => b - a)
+            .map(([cls, cap]) => (
+              <tr style="border-bottom: 1px solid var(--border)">
+                <td class="py-2">{ASSET_CLASS_LABEL[cls as keyof typeof ASSET_CLASS_LABEL]}</td>
+                <td class="num py-2 text-right">{cap}:1</td>
+                <td class="num py-2 text-right">{(100 / cap).toFixed(2).replace(/\.00$/, '')}%</td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="mt-12 text-xl font-bold tracking-tight">Common questions</h2>
+    <div class="mt-4 flex flex-col gap-5">
+      {faqs.map((f) => (
+        <div>
+          <h3 class="font-semibold">{f.q}</h3>
+          <p class="mt-1 leading-relaxed" style="color: var(--text-muted)">{f.a}</p>
+        </div>
+      ))}
+    </div>
+
+    {isRestricted(country) && (
+      <p class="mt-10 rounded-lg p-3 text-xs leading-relaxed" style="background: var(--surface-2); color: var(--text-muted)">
+        You appear to be visiting from a country where we do not carry broker promotions. The
+        calculator is unaffected.
+      </p>
+    )}
+  </section>
+</Base>
+
+<script>
+  import { findInstrument } from '../../lib/instruments.ts';
+  import {
+    calculatePositionSize,
+    resolveQuoteToAccount,
+    PositionSizeError,
+  } from '../../lib/position-size.ts';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  const form = $<HTMLFormElement>('calc');
+  const els = {
+    instrument: $<HTMLSelectElement>('instrument'),
+    accountCurrency: $<HTMLSelectElement>('accountCurrency'),
+    balance: $<HTMLInputElement>('balance'),
+    riskPercent: $<HTMLInputElement>('riskPercent'),
+    leverage: $<HTMLInputElement>('leverage'),
+    entryPrice: $<HTMLInputElement>('entryPrice'),
+    stopPrice: $<HTMLInputElement>('stopPrice'),
+    quoteToAccount: $<HTMLInputElement>('quoteToAccount'),
+    rateRow: $<HTMLDivElement>('rateRow'),
+    rateHint: $<HTMLSpanElement>('rateHint'),
+    error: $<HTMLParagraphElement>('error'),
+    warnings: $<HTMLUListElement>('warnings'),
+    capBox: $<HTMLDivElement>('capBox'),
+    capTitle: $<HTMLParagraphElement>('capTitle'),
+    capDetail: $<HTMLParagraphElement>('capDetail'),
+  };
+
+  const out = {
+    lots: $('outLots'), units: $('outUnits'), risk: $('outRisk'), pips: $('outPips'),
+    pipValue: $('outPipValue'), notional: $('outNotional'), margin: $('outMargin'),
+    effLev: $('outEffLev'),
+  };
+
+  /** Remembers whether the user last touched this instrument's price fields. */
+  let lastSymbol = els.instrument.value;
+
+  const money = (value: number, currency: string) => {
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style: 'currency', currency, maximumFractionDigits: 2,
+      }).format(value);
+    } catch {
+      // Intl rejects non-ISO codes; fall back to a plain number.
+      return `${value.toFixed(2)} ${currency}`;
+    }
+  };
+
+  const num = (value: number, dp = 2) =>
+    new Intl.NumberFormat(undefined, {
+      minimumFractionDigits: dp, maximumFractionDigits: dp,
+    }).format(value);
+
+  /** Seed sensible entry/stop prices when the instrument changes. */
+  function seedPrices() {
+    const instrument = findInstrument(els.instrument.value);
+    if (!instrument) return;
+    const seeds: Record<string, number> = {
+      XAUUSD: 2400, XAGUSD: 28, WTI: 78, US500: 5600, US100: 20000,
+      GER40: 18500, UK100: 8200, BTCUSD: 65000, ETHUSD: 3400,
+    };
+    const jpy = instrument.quote === 'JPY';
+    const entry = seeds[instrument.symbol] ?? (jpy ? 150 : 1.1);
+    // Default the stop to roughly 50 pips away.
+    const stop = entry - instrument.pipSize * 50;
+    els.entryPrice.value = entry.toFixed(instrument.priceDecimals);
+    els.stopPrice.value = stop.toFixed(instrument.priceDecimals);
+    els.leverage.value = String(instrument.assetClass === 'fx-major' ? 30 : 20);
+  }
+
+  function syncRateField(): number | null {
+    const instrument = findInstrument(els.instrument.value)!;
+    const account = els.accountCurrency.value;
+    const entry = parseFloat(els.entryPrice.value);
+    const derived = resolveQuoteToAccount(instrument, account, entry);
+
+    if (derived !== null) {
+      els.rateRow.hidden = true;
+      return derived;
+    }
+    els.rateRow.hidden = false;
+    els.rateHint.textContent = `— ${account} per 1 ${instrument.quote}`;
+    const manual = parseFloat(els.quoteToAccount.value);
+    return Number.isFinite(manual) ? manual : null;
+  }
+
+  function clearOutputs() {
+    Object.values(out).forEach((el) => { el.textContent = '—'; });
+    els.warnings.replaceChildren();
+    els.capTitle.textContent = '—';
+    els.capDetail.textContent = '';
+    els.capBox.style.background = 'var(--surface-2)';
+    els.capBox.style.color = '';
+  }
+
+  function render() {
+    const instrument = findInstrument(els.instrument.value);
+    if (!instrument) return;
+    const account = els.accountCurrency.value;
+    const quoteToAccount = syncRateField();
+
+    els.error.hidden = true;
+
+    try {
+      if (quoteToAccount === null) throw new PositionSizeError('Enter a conversion rate.');
+      const r = calculatePositionSize({
+        instrument,
+        accountCurrency: account,
+        balance: parseFloat(els.balance.value),
+        riskPercent: parseFloat(els.riskPercent.value),
+        entryPrice: parseFloat(els.entryPrice.value),
+        stopPrice: parseFloat(els.stopPrice.value),
+        quoteToAccount,
+        leverage: parseFloat(els.leverage.value),
+      });
+
+      out.lots.textContent = `${num(r.lots, r.lots < 0.1 ? 4 : 2)} lots`;
+      out.units.textContent = num(r.units, 0);
+      out.risk.textContent = money(r.riskAmount, account);
+      out.pips.textContent = `${num(r.stopPips, 1)} pips`;
+      out.pipValue.textContent = money(r.pipValuePerLot, account);
+      out.notional.textContent = money(r.notional, account);
+      out.margin.textContent = money(r.margin, account);
+      out.effLev.textContent = `${num(r.effectiveLeverage, 1)}:1`;
+
+      const permitted = !r.exceedsRetailCap;
+      els.capTitle.textContent = permitted
+        ? `Within the ${r.retailLeverageCap}:1 retail cap`
+        : `Above the ${r.retailLeverageCap}:1 retail cap`;
+      els.capDetail.textContent = permitted
+        ? `At the retail cap this position would need ${money(r.marginAtRetailCap, account)} of margin, which your balance covers.`
+        : `A UK or EEA retail account cannot open this position at this size. It would need ${money(r.marginAtRetailCap, account)} of margin at the cap.`;
+      els.capBox.style.background = permitted ? 'var(--surface-2)' : 'var(--warn-soft)';
+      els.capBox.style.color = permitted ? '' : 'var(--warn)';
+
+      els.warnings.replaceChildren(
+        ...r.warnings.map((w) => {
+          const li = document.createElement('li');
+          li.className = 'rounded-lg px-3 py-2 text-xs leading-snug';
+          li.style.background = 'var(--warn-soft)';
+          li.style.color = 'var(--warn)';
+          li.textContent = w;
+          return li;
+        }),
+      );
+    } catch (err) {
+      clearOutputs();
+      els.error.textContent =
+        err instanceof PositionSizeError ? err.message : 'Check the values above.';
+      els.error.hidden = !(err instanceof PositionSizeError);
+    }
+  }
+
+  els.instrument.addEventListener('change', () => {
+    if (els.instrument.value !== lastSymbol) {
+      lastSymbol = els.instrument.value;
+      seedPrices();
+    }
+    render();
+  });
+  form.addEventListener('input', render);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  render();
+</script>

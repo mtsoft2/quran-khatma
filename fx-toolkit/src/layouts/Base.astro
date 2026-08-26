@@ -1,0 +1,84 @@
+---
+import '../styles/global.css';
+import { SITE } from '../config/site.ts';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Rendered as the H1 breadcrumb-free page heading by the page itself. */
+  noindex?: boolean;
+}
+
+const { title, description, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE.url).href;
+const fullTitle = title === SITE.name ? title : `${title} | ${SITE.name}`;
+
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/tools/position-size-calculator', label: 'Position size' },
+  { href: '/about', label: 'About' },
+];
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header style="border-bottom: 1px solid var(--border)">
+      <div class="mx-auto flex max-w-5xl items-center gap-6 px-5 py-3.5">
+        <a href="/" class="font-bold tracking-tight no-underline">{SITE.name}</a>
+        <nav class="flex gap-5 text-sm" style="color: var(--text-muted)">
+          {nav.map((item) => (
+            <a
+              href={item.href}
+              class="no-underline hover:opacity-70"
+              aria-current={Astro.url.pathname === item.href ? 'page' : undefined}
+              style={Astro.url.pathname === item.href ? 'color: var(--text); font-weight: 600' : ''}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
+      <slot />
+    </main>
+
+    <footer class="mt-16" style="border-top: 1px solid var(--border)">
+      <div class="mx-auto max-w-5xl px-5 py-8 text-sm" style="color: var(--text-muted)">
+        <p class="max-w-3xl leading-relaxed">
+          {SITE.name} publishes calculators and reference information. Nothing here is
+          investment advice, a personal recommendation, or an invitation to trade. Trading
+          leveraged products carries a high risk of losing money rapidly.
+        </p>
+        <nav class="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/legal/affiliate-disclosure" class="no-underline hover:opacity-70">Affiliate disclosure</a>
+          <a href="/legal/terms" class="no-underline hover:opacity-70">Terms</a>
+          <a href="/legal/privacy" class="no-underline hover:opacity-70">Privacy</a>
+          <a href="/about" class="no-underline hover:opacity-70">About</a>
+        </nav>
+        <p class="mt-5 text-xs">&copy; {new Date().getFullYear()} {SITE.name}</p>
+      </div>
+    </footer>
+  </body>
+</html>
