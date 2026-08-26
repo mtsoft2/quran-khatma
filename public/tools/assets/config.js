@@ -116,6 +116,123 @@ TS.affiliates = {
     ref: '', refParam: 'ref', sub: null,
     payout: 'recurring',
     why: 'Campaign reporting on these tags without sampling or a 24-hour delay.'
+  },
+
+  /* ---------- email deliverability ---------- */
+  easydmarc: {
+    name: 'EasyDMARC',
+    url: 'https://easydmarc.com/',
+    ref: '', refParam: 'ref', sub: 'subid',
+    payout: 'recurring',
+    why: 'Monitors DMARC reports continuously and walks you from p=none to p=reject without breaking mail.'
+  },
+  instantly: {
+    name: 'Instantly',
+    url: 'https://instantly.ai/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'recurring',
+    why: 'Warms up sending domains and monitors placement, which is the other half of getting delivered.'
+  },
+  zerobounce: {
+    name: 'ZeroBounce',
+    url: 'https://www.zerobounce.net/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'recurring',
+    why: 'Verifies your list before you send — bounces damage the domain reputation these records protect.'
+  },
+  kit: {
+    name: 'Kit (ConvertKit)',
+    url: 'https://kit.com/',
+    ref: '', refParam: 'lmref', sub: null,
+    payout: 'recurring',
+    why: 'Handles SPF and DKIM alignment for you on a sending subdomain.'
+  },
+
+  /* ---------- registrars ---------- */
+  namecheap: {
+    name: 'Namecheap',
+    url: 'https://www.namecheap.com/',
+    ref: '', refParam: 'aff', sub: null,
+    payout: 'one-time',
+    why: 'Register an available name here, with free WHOIS privacy included.'
+  },
+  porkbun: {
+    name: 'Porkbun',
+    url: 'https://porkbun.com/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'one-time',
+    why: 'Consistently among the cheapest for renewals, not just the first year.'
+  },
+  cloudflareregistrar: {
+    name: 'Cloudflare Registrar',
+    url: 'https://www.cloudflare.com/products/registrar/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'none',
+    why: 'Sells domains at wholesale cost with no markup — listed because it is genuinely the cheapest, not because it pays.'
+  },
+
+  /* ---------- site performance ---------- */
+  wprocket: {
+    name: 'WP Rocket',
+    url: 'https://wp-rocket.me/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'recurring',
+    why: 'Fixes the render-blocking and caching problems behind most slow-page findings, without touching code.'
+  },
+  screamingfrog: {
+    name: 'Screaming Frog',
+    url: 'https://www.screamingfrog.co.uk/seo-spider/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'none',
+    why: 'The desktop crawler to graduate to when 50 pages is not enough. No affiliate programme — listed because it is the right tool.'
+  },
+
+  /* ---------- reporting ---------- */
+  agencyanalytics: {
+    name: 'AgencyAnalytics',
+    url: 'https://agencyanalytics.com/',
+    ref: '', refParam: 'ref', sub: 'subid',
+    payout: 'recurring',
+    why: 'Connects the same data sources live, so client reports build themselves every month instead of by CSV.'
+  },
+  looker: {
+    name: 'Whatagraph',
+    url: 'https://whatagraph.com/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'recurring',
+    why: 'White-label reporting with scheduled delivery straight to the client.'
+  },
+
+  /* ---------- creative ---------- */
+  canva: {
+    name: 'Canva Pro',
+    url: 'https://www.canva.com/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'one-time',
+    why: 'Magic Resize does this across every format, plus brand kits to keep it consistent.'
+  },
+  envato: {
+    name: 'Envato Elements',
+    url: 'https://elements.envato.com/',
+    ref: '', refParam: 'ref', sub: 'subid',
+    payout: 'recurring',
+    why: 'Unlimited stock photography, video and templates for the creative going into these placements.'
+  },
+
+  /* ---------- privacy / consent ---------- */
+  cookieyes: {
+    name: 'CookieYes',
+    url: 'https://www.cookieyes.com/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'recurring',
+    why: 'Auto-scans your site for cookies and keeps the consent log regulators actually ask for.'
+  },
+  termly: {
+    name: 'Termly',
+    url: 'https://termly.io/',
+    ref: '', refParam: 'ref', sub: null,
+    payout: 'recurring',
+    why: 'Generates and maintains the policy documents this banner has to link to.'
   }
 };
 
@@ -123,5 +240,11 @@ TS.affiliates = {
 TS.recs = {
   'negative-keywords': ['optmyzr', 'opteo', 'semrush'],
   'redirect-map':      ['rankmath', 'kinsta', 'ahrefs', 'cloudways'],
-  'utm-builder':       ['dub', 'plausible', 'shortio', 'fathom']
+  'utm-builder':       ['dub', 'plausible', 'shortio', 'fathom'],
+  'email-auth':        ['easydmarc', 'zerobounce', 'instantly', 'kit'],
+  'domain-checker':    ['namecheap', 'porkbun', 'cloudflareregistrar'],
+  'seo-crawler':       ['ahrefs', 'wprocket', 'semrush', 'kinsta'],
+  'report-builder':    ['agencyanalytics', 'looker', 'plausible'],
+  'ad-previewer':      ['canva', 'envato'],
+  'consent-banner':    ['cookieyes', 'termly', 'plausible']
 };

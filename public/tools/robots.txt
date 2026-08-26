@@ -1,0 +1,7 @@
+# Toolshed — free marketing tools
+# Replace example.com with your domain before deploying.
+
+User-agent: *
+Allow: /tools/
+
+Sitemap: https://example.com/tools/sitemap.xml

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email Domain Auth Checker — Free SPF, DKIM &amp; DMARC Test | Toolshed</title>
+<meta name="description" content="Check SPF, DKIM, DMARC and MX records for any domain, and generate a DMARC record. Free, no signup, no account needed.">
+<link rel="canonical" href="/tools/email-auth/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Email Domain Auth Checker — Free SPF, DKIM &amp; DMARC Test | Toolshed">
+<meta property="og:description" content="Check SPF, DKIM, DMARC and MX records for any domain, and generate a DMARC record. Free, no signup, no account needed.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-family%3D%27system-ui%2Csans-serif%27%20font-size%3D%2719%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3ET%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark">T</span> Toolshed</a>
+    <nav class="site-nav">
+      <a href="../">All tools</a>
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <button class="theme-toggle" type="button">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="breadcrumb"><a href="../">Tools</a> &rsaquo; Email Domain Auth Checker</p>
+
+  <div style="max-width:760px">
+    <h1>Email Domain Auth Checker</h1>
+    <p class="lede muted" style="font-size:1.08rem">
+      Check SPF, DKIM, DMARC and MX for any domain in one pass, and get a DMARC record
+      you can paste straight into DNS. All of it is public DNS data, so it costs nothing
+      and needs no account.
+    </p>
+  </div>
+
+  <section class="card">
+    <div class="field-row field-row-2">
+      <div class="field">
+        <label for="in-domain">Domain</label>
+        <input type="text" id="in-domain" placeholder="example.com" autocomplete="off" spellcheck="false">
+        <div class="hint">The domain you send mail <em>from</em> — not your mail server's hostname.</div>
+      </div>
+      <div class="field">
+        <label for="in-selectors">Extra DKIM selectors <span class="muted">optional</span></label>
+        <input type="text" id="in-selectors" placeholder="mysel1, mysel2" autocomplete="off" spellcheck="false">
+        <div class="hint">Comma separated. 45 common selectors are probed automatically.</div>
+      </div>
+    </div>
+    <div class="btn-row mt-2">
+      <button class="btn" id="btn-check" type="button">Check domain</button>
+      <button class="btn btn-secondary" id="btn-example" type="button">Try github.com</button>
+    </div>
+    <div id="error" class="callout callout-danger mt-2 hidden"></div>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="card mt-2">
+      <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+        <div class="grade" id="grade">?</div>
+        <div style="flex:1;min-width:240px">
+          <h2 style="margin:0 0 4px" id="result-domain"></h2>
+          <p class="muted mb-0" id="result-summary"></p>
+        </div>
+      </div>
+      <div id="reliability" class="mt-2"></div>
+    </div>
+
+    <div id="rec-slot"></div>
+    <div id="disclosure-slot"></div>
+
+    <div class="card mt-2">
+      <h2 style="font-size:1.1rem">The four records</h2>
+      <div id="checks"></div>
+    </div>
+
+    <div class="card mt-2">
+      <h2 style="font-size:1.1rem">Everything found</h2>
+      <div id="detail"></div>
+    </div>
+  </section>
+
+  <!-- ============ DMARC GENERATOR ============ -->
+  <section class="card mt-3">
+    <h2 style="font-size:1.1rem">DMARC record generator</h2>
+    <p class="muted" style="font-size:.9rem">
+      The safe rollout is three steps, months apart: publish <span class="mono">p=none</span> and read the
+      reports, move to <span class="mono">p=quarantine</span> once legitimate senders all pass, then
+      <span class="mono">p=reject</span>. Skipping to reject on day one is how companies stop their own
+      invoices from being delivered.
+    </p>
+    <div class="field-row field-row-3">
+      <div class="field">
+        <label for="gen-domain">Domain</label>
+        <input type="text" id="gen-domain" placeholder="example.com" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="gen-policy">Policy (p)</label>
+        <select id="gen-policy">
+          <option value="none" selected>none — monitor only (start here)</option>
+          <option value="quarantine">quarantine — send failures to spam</option>
+          <option value="reject">reject — refuse failures outright</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="gen-rua">Aggregate reports to (rua)</label>
+        <input type="text" id="gen-rua" placeholder="dmarc@example.com" autocomplete="off">
+      </div>
+    </div>
+    <div class="field-row field-row-3 mt-2">
+      <div class="field">
+        <label for="gen-sp">Subdomain policy (sp)</label>
+        <select id="gen-sp">
+          <option value="">— same as p —</option>
+          <option value="none">none</option>
+          <option value="quarantine">quarantine</option>
+          <option value="reject">reject</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="gen-pct">Apply to % of mail (pct)</label>
+        <input type="number" id="gen-pct" min="1" max="100" value="100">
+      </div>
+      <div class="field">
+        <label for="gen-align">Alignment</label>
+        <select id="gen-align">
+          <option value="r" selected>relaxed — subdomains count as a match</option>
+          <option value="s">strict — exact domain match required</option>
+        </select>
+      </div>
+    </div>
+    <div class="mt-2">
+      <label>DNS record to create</label>
+      <div class="table-scroll">
+        <table class="data"><tbody>
+          <tr><th style="width:90px">Type</th><td class="mono">TXT</td></tr>
+          <tr><th>Host</th><td class="mono" id="gen-host">_dmarc.example.com</td></tr>
+          <tr><th>Value</th><td class="mono" id="gen-value" style="white-space:normal;word-break:break-all"></td></tr>
+        </tbody></table>
+      </div>
+      <div class="btn-row mt-1">
+        <button class="btn btn-sm" id="btn-copy-dmarc" type="button">Copy value</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="max-width:760px">
+    <h2>What each record does</h2>
+    <p><strong>SPF</strong> lists which servers may send mail as your domain. A receiver checks
+    the connecting IP against that list. Its practical failure mode is the ten-lookup limit:
+    every <span class="mono">include:</span> costs a lookup, and once you pass ten the whole
+    record returns permerror and stops protecting anything.</p>
+    <p><strong>DKIM</strong> signs each message with a private key, and receivers verify it
+    against a public key in your DNS. There is no way to discover which selector a domain uses,
+    which is why this tool probes the common ones — a "not found" here means "not found on 45
+    selectors", not "definitely absent".</p>
+    <p><strong>DMARC</strong> is the part that actually stops spoofing. It tells receivers what
+    to do when SPF and DKIM fail, and where to send reports. Without DMARC, SPF and DKIM
+    failures are advisory and most receivers deliver the mail anyway.</p>
+
+    <h2>Why this is normally paid</h2>
+    <p>The lookups are free. What the commercial platforms sell is the ongoing part: parsing the
+    XML aggregate reports that arrive daily once <span class="mono">rua</span> is set, and
+    turning them into a list of senders to fix before you tighten the policy. This tool covers the
+    point-in-time check; that part genuinely needs a service.</p>
+
+    <h2>A note on what is not checked</h2>
+    <p>DNSSEC is deliberately absent. Node's DNS resolver exposes neither DS records nor the
+    authenticated-data flag, so any answer would be guesswork — and a security check that guesses
+    is worse than one that admits it did not look. Blacklist checks are missing for a related
+    reason: the major lists block queries from cloud IPs, so the result would be unreliable.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-cols">
+      <div style="max-width:320px">
+        <strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
+        <span class="muted">No accounts, no AI. Nothing you type is stored.</span>
+      </div>
+      <div class="footer-links">
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <span class="muted">Email Auth</span>
+      <a href="../domain-checker/">Domain Checker</a>
+      <a href="../seo-crawler/">SEO Crawler</a>
+      <a href="../report-builder/">Report Builder</a>
+      <a href="../ad-previewer/">Ad Previewer</a>
+      <a href="../consent-banner/">Consent Banner</a>
+      </div>
+    </div>
+    <div class="mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
+  </div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/site.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

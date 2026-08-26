@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulk Domain Availability Checker — Free RDAP Lookup | Toolshed</title>
+<meta name="description" content="Check dozens of brand names across every extension at once using official RDAP registry data. Free, no signup, nothing logged.">
+<link rel="canonical" href="/tools/domain-checker/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bulk Domain Availability Checker — Free RDAP Lookup | Toolshed">
+<meta property="og:description" content="Check dozens of brand names across every extension at once using official RDAP registry data. Free, no signup, nothing logged.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-family%3D%27system-ui%2Csans-serif%27%20font-size%3D%2719%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3ET%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark">T</span> Toolshed</a>
+    <nav class="site-nav">
+      <a href="../">All tools</a>
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <button class="theme-toggle" type="button">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="breadcrumb"><a href="../">Tools</a> &rsaquo; Domain Checker</p>
+  <div style="max-width:760px">
+    <h1>Bulk Domain Availability Checker</h1>
+    <p class="lede muted" style="font-size:1.08rem">
+      Check a list of brand names across every extension at once. Answers come from RDAP, the
+      registries' own official record — not a reseller's search box, so nothing you type here
+      gets front-run.
+    </p>
+    <div class="callout callout-ok mb-2">
+      <p><strong>Nothing is logged.</strong> Some registrar search boxes are known to feed name
+      ideas back into domain speculation. This queries the registry directly and keeps no record
+      of what you searched.</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="field-row field-row-2">
+      <div class="field">
+        <label for="in-names">Names to check</label>
+        <textarea id="in-names" rows="7" placeholder="acmewidgets&#10;acme-widgets&#10;getacme&#10;tryacme"></textarea>
+        <div class="hint">One per line, up to 20. Extensions are stripped automatically.</div>
+      </div>
+      <div class="field">
+        <label>Extensions</label>
+        <div id="tld-boxes" class="mt-1" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:5px"></div>
+        <label for="in-tlds" class="mt-2">Others</label>
+        <input type="text" id="in-tlds" placeholder="studio, agency, uk" autocomplete="off">
+        <div class="hint">Comma separated, up to 10 extensions in total.</div>
+      </div>
+    </div>
+    <div class="btn-row mt-2">
+      <button class="btn" id="btn-check" type="button">Check availability</button>
+      <button class="btn btn-secondary" id="btn-sample" type="button">Try an example</button>
+    </div>
+    <div id="error" class="callout callout-danger mt-2 hidden"></div>
+    <p class="hint mt-2">Up to 60 name-and-extension combinations per run, checked five at a time
+    so the registries are not hammered.</p>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="stat-row mt-3" id="stats"></div>
+    <div id="rec-slot"></div>
+    <div id="disclosure-slot"></div>
+
+    <div class="card mt-2">
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <h2 style="font-size:1.1rem;margin:0">Results</h2>
+        <span class="muted" style="font-size:.85rem" id="table-count"></span>
+      </div>
+      <div class="field-row field-row-2 mb-1 mt-1">
+        <div class="field">
+          <label for="filter-status">Show</label>
+          <select id="filter-status">
+            <option value="all">Everything</option>
+            <option value="available" selected>Available only</option>
+            <option value="registered">Taken only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <div class="btn-row">
+            <button class="btn btn-secondary btn-sm" id="btn-copy" type="button">Copy available</button>
+            <button class="btn btn-secondary btn-sm" id="btn-csv" type="button">Download CSV</button>
+          </div>
+        </div>
+      </div>
+      <div class="table-scroll" style="max-height:600px;overflow-y:auto">
+        <table class="data"><thead><tr>
+          <th>Domain</th><th>Status</th><th>Registrar</th><th>Registered</th><th>Expires</th><th></th>
+        </tr></thead><tbody id="rows"></tbody></table>
+      </div>
+      <div id="note" class="callout callout-warn mt-2 hidden"></div>
+    </div>
+  </section>
+
+  <section class="section" style="max-width:760px">
+    <h2>What RDAP is, and why it matters here</h2>
+    <p>RDAP is the JSON successor to WHOIS, and ICANN requires every generic top-level domain
+    registry to run one. A 404 means nobody has registered the name; a 200 comes back with the
+    registrar, creation date and expiry. It is free, keyless, and authoritative — which is why
+    this tool can exist without a paid data provider behind it.</p>
+
+    <h2>The honest limitation</h2>
+    <p>RDAP is mandatory for gTLDs but optional for country-code extensions, and plenty of the
+    popular ones — <span class="mono">.de</span> and <span class="mono">.co.uk</span> among them —
+    simply do not publish one. Those come back marked <strong>can't check</strong> rather than
+    guessed at. A guess would be worse than an admission.</p>
+    <p>A second caveat worth knowing: <em>available</em> here means unregistered at the registry.
+    It does not mean unclaimed as a trademark, and it does not mean the matching social handles
+    are free. Check both before committing to a name.</p>
+
+    <h2>Reading the status column</h2>
+    <ul>
+      <li><strong>Available</strong> — no registration exists. Register it before you tell anyone.</li>
+      <li><strong>Taken</strong> — registered. The expiry date is worth noting: a domain in
+      <span class="mono">pendingDelete</span> or <span class="mono">redemptionPeriod</span> is
+      about to be released.</li>
+      <li><strong>Can't check</strong> — the registry has no RDAP service. Confirm with a registrar.</li>
+      <li><strong>Error</strong> — the registry rate limited or timed out. Retry in a moment;
+      this is never treated as available.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-cols">
+      <div style="max-width:320px">
+        <strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
+        <span class="muted">No accounts, no AI. Nothing you type is stored.</span>
+      </div>
+      <div class="footer-links">
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <a href="../email-auth/">Email Auth</a>
+      <span class="muted">Domain Checker</span>
+      <a href="../seo-crawler/">SEO Crawler</a>
+      <a href="../report-builder/">Report Builder</a>
+      <a href="../ad-previewer/">Ad Previewer</a>
+      <a href="../consent-banner/">Consent Banner</a>
+      </div>
+    </div>
+    <div class="mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
+  </div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/csv.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

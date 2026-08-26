@@ -419,3 +419,59 @@ section, h1, h2 { scroll-margin-top: 76px; }
 .pill-low    { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
 .pill-none   { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
 table.data td select { font-size:.82rem; padding:4px 7px; min-width:210px; max-width:340px; }
+
+/* footer link grid, now that there are nine tools */
+.footer-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 4px 22px; max-width: 480px; }
+.footer-links a, .footer-links span { font-size: .85rem; }
+
+/* record / result blocks shared by the DNS and crawler tools */
+.record { font-family: var(--mono); font-size: .8rem; word-break: break-all;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 9px 11px; margin-top: 7px; }
+.grade {
+  display: grid; place-items: center; width: 76px; height: 76px; flex: none;
+  border-radius: 50%; font-size: 2.1rem; font-weight: 750; letter-spacing: -.03em;
+  border: 3px solid currentColor;
+}
+.grade-A, .grade-B { color: var(--ok); }
+.grade-C           { color: var(--warn); }
+.grade-D, .grade-F { color: var(--danger); }
+.grade-\? { color: var(--text-faint); font-size: 1.9rem; }
+.check-row { display: flex; gap: 14px; align-items: flex-start; padding: 15px 0; border-bottom: 1px solid var(--border); }
+.check-row:last-child { border-bottom: none; }
+.check-icon { font-size: 1.15rem; line-height: 1.3; flex: none; width: 22px; text-align: center; }
+.check-body { flex: 1; min-width: 0; }
+.check-body h3 { margin: 0 0 3px; font-size: .95rem; }
+.check-body p { margin: 0; font-size: .87rem; color: var(--text-muted); }
+.issue { border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius);
+  padding: 13px 15px; margin-bottom: 10px; background: var(--surface); }
+.issue.error { border-left-color: var(--danger); }
+.issue.warn  { border-left-color: var(--warn); }
+.issue.info  { border-left-color: var(--text-faint); }
+.issue h3 { margin: 0 0 4px; font-size: .94rem; display: flex; gap: 8px; align-items: baseline; }
+.issue .help { font-size: .85rem; color: var(--text-muted); margin: 0 0 8px; }
+.issue details summary { cursor: pointer; font-size: .83rem; color: var(--accent); }
+.issue details ul { margin: 8px 0 0; padding-left: 18px; font-family: var(--mono); font-size: .78rem;
+  color: var(--text-muted); max-height: 220px; overflow-y: auto; }
+.issue details li { word-break: break-all; margin-bottom: 3px; }
+
+/* ---------- mobile ----------------------------------------------------- */
+
+/* Below tablet the header nav cannot fit nine tool names, so it collapses to
+   "All tools" plus the theme toggle. The footer keeps the full crawlable list. */
+@media (max-width: 760px) {
+  .site-nav a:not(:first-child) { display: none; }
+  .site-header .wrap { gap: 10px; }
+}
+
+/* The footer grid must be allowed to shrink inside its flex parent; a fixed
+   max-width alone lets it overflow a narrow viewport. */
+.footer-links { max-width: 100%; width: 100%; }
+.footer-cols > div { min-width: 0; }
+@media (max-width: 560px) {
+  .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+  .footer-cols { gap: 20px; }
+}
+
+/* Long unbroken strings (URLs, generated code) must never widen the page. */
+.record, .mono, table.data td.term, .issue details li { overflow-wrap: anywhere; }

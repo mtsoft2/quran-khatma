@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookie Consent Banner Generator — Free GDPR Banner with Consent Mode v2 | Toolshed</title>
+<meta name="description" content="Generate a self-contained cookie consent banner that actually blocks tags until consent and signals Google Consent Mode v2. Free, no signup, no subscription.">
+<link rel="canonical" href="/tools/consent-banner/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cookie Consent Banner Generator — Free GDPR Banner with Consent Mode v2 | Toolshed">
+<meta property="og:description" content="Generate a self-contained cookie consent banner that actually blocks tags until consent and signals Google Consent Mode v2. Free, no signup, no subscription.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-family%3D%27system-ui%2Csans-serif%27%20font-size%3D%2719%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3ET%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  .cb-stage { position:relative; min-height:330px; background:var(--surface-2);
+              border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
+  .cb-fake { padding:18px 20px; opacity:.42; pointer-events:none; }
+  .cb-fake .l { height:10px; background:var(--text-faint); border-radius:4px; margin-bottom:9px; opacity:.5; }
+  #cb-mount { position:absolute; inset:0; }
+  #cb-mount #tsc-banner { position:absolute !important; }
+  pre.code { background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius);
+             padding:14px 16px; overflow-x:auto; font-family:var(--mono); font-size:.76rem;
+             line-height:1.55; max-height:420px; overflow-y:auto; margin:0; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark">T</span> Toolshed</a>
+    <nav class="site-nav">
+      <a href="../">All tools</a>
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <button class="theme-toggle" type="button">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="breadcrumb"><a href="../">Tools</a> &rsaquo; Consent Banner</p>
+  <div style="max-width:760px">
+    <h1>Cookie Consent Banner Generator</h1>
+    <p class="lede muted" style="font-size:1.08rem">
+      Configure a banner, watch it update live, and copy a self-contained script. It genuinely
+      blocks tags until consent is given and signals Google Consent Mode v2 — which is the part
+      most free generators skip.
+    </p>
+    <div class="callout callout-warn mb-2">
+      <p><strong>This produces code, not legal advice.</strong> It does what a consent banner has
+      to do technically. It does not keep the server-side consent log that some regulators expect,
+      and it cannot tell you which categories your site actually needs. Read the honest limits
+      below before relying on it.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <section class="card">
+      <h2 style="font-size:1.05rem">Configure</h2>
+
+      <div class="field"><label for="c-title">Heading</label>
+        <input type="text" id="c-title" autocomplete="off"></div>
+      <div class="field"><label for="c-message">Message</label>
+        <textarea id="c-message" rows="3" style="font-family:inherit"></textarea></div>
+
+      <div class="field-row field-row-2 mt-2">
+        <div class="field"><label for="c-accept">Accept button</label>
+          <input type="text" id="c-accept" autocomplete="off"></div>
+        <div class="field"><label for="c-reject">Reject button</label>
+          <input type="text" id="c-reject" autocomplete="off"></div>
+      </div>
+      <div class="field-row field-row-2 mt-2">
+        <div class="field"><label for="c-settings">Choose button</label>
+          <input type="text" id="c-settings" autocomplete="off"></div>
+        <div class="field"><label for="c-save">Save button</label>
+          <input type="text" id="c-save" autocomplete="off"></div>
+      </div>
+      <div class="field-row field-row-2 mt-2">
+        <div class="field"><label for="c-policy-url">Privacy policy URL</label>
+          <input type="text" id="c-policy-url" autocomplete="off"></div>
+        <div class="field"><label for="c-policy-text">Policy link text</label>
+          <input type="text" id="c-policy-text" autocomplete="off"></div>
+      </div>
+
+      <h3 class="mt-3" style="font-size:.92rem">Appearance</h3>
+      <div class="field-row field-row-3">
+        <div class="field"><label for="c-layout">Layout</label>
+          <select id="c-layout">
+            <option value="bar">Full-width bar</option>
+            <option value="corner">Corner box</option>
+            <option value="modal">Centred modal</option>
+          </select></div>
+        <div class="field"><label for="c-position">Position</label>
+          <select id="c-position"><option value="bottom">Bottom</option><option value="top">Top</option></select></div>
+        <div class="field"><label for="c-theme">Theme</label>
+          <select id="c-theme"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      </div>
+      <div class="field-row field-row-2 mt-2">
+        <div class="field"><label for="c-accent">Accent colour</label>
+          <input type="color" id="c-accent" value="#4f46e5" style="height:38px;padding:3px"></div>
+        <div class="field"><label for="c-radius">Corner radius</label>
+          <input type="number" id="c-radius" min="0" max="28" value="12"></div>
+      </div>
+
+      <h3 class="mt-3" style="font-size:.92rem">Categories</h3>
+      <div id="c-categories"></div>
+
+      <h3 class="mt-3" style="font-size:.92rem">Behaviour</h3>
+      <label class="hint" style="display:flex;gap:7px;align-items:flex-start;margin:0">
+        <input type="checkbox" id="c-reject-btn" checked style="width:auto;margin-top:3px">
+        <span><strong>Show a reject button next to accept</strong> — giving reject equal weight is
+        what regulators have been fining sites for omitting.</span></label>
+      <label class="hint" style="display:flex;gap:7px;align-items:flex-start;margin:8px 0 0">
+        <input type="checkbox" id="c-gcm" checked style="width:auto;margin-top:3px">
+        <span><strong>Google Consent Mode v2</strong> — sets all signals to denied before gtag
+        loads, then updates on choice. Required for EEA ads reporting.</span></label>
+      <label class="hint" style="display:flex;gap:7px;align-items:flex-start;margin:8px 0 0">
+        <input type="checkbox" id="c-gpc" checked style="width:auto;margin-top:3px">
+        <span><strong>Honour Global Privacy Control</strong> — auto-rejects without showing the
+        banner where the browser sends GPC.</span></label>
+      <div class="field mt-2"><label for="c-reshow">Ask again after (days)</label>
+        <input type="number" id="c-reshow" min="1" max="730" value="180">
+        <div class="hint">Most guidance lands between six and twelve months.</div></div>
+    </section>
+
+    <section>
+      <div class="card">
+        <h2 style="font-size:1.05rem">Live preview</h2>
+        <p class="muted" style="font-size:.86rem">This is the real generated banner running, not a
+        mockup. The buttons work — try "Choose".</p>
+        <div class="cb-stage">
+          <div class="cb-fake">
+            <div class="l" style="width:44%"></div><div class="l" style="width:88%"></div>
+            <div class="l" style="width:80%"></div><div class="l" style="width:62%"></div>
+            <div class="l" style="width:90%"></div><div class="l" style="width:38%"></div>
+            <div class="l" style="width:74%"></div><div class="l" style="width:56%"></div>
+          </div>
+          <div id="cb-mount"></div>
+        </div>
+        <div class="btn-row mt-2">
+          <button class="btn btn-secondary btn-sm" id="btn-replay" type="button">Show banner again</button>
+          <span class="hint" id="cb-state" style="align-self:center"></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card mt-2">
+    <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap">
+      <h2 style="font-size:1.05rem;margin:0">1. Paste this into your &lt;head&gt;</h2>
+      <span class="hint" id="code-size"></span>
+    </div>
+    <p class="muted" style="font-size:.88rem">It must come <strong>before</strong> any analytics or
+    advertising tag, or those tags will already have run by the time consent is asked for.</p>
+    <div class="btn-row mb-1">
+      <button class="btn btn-sm" id="btn-copy-code" type="button">Copy code</button>
+      <button class="btn btn-secondary btn-sm" id="btn-download-code" type="button">Download .html</button>
+    </div>
+    <pre class="code" id="code-out"></pre>
+  </section>
+
+  <section class="card mt-2">
+    <h2 style="font-size:1.05rem">2. Tag the scripts you want gated</h2>
+    <p class="muted" style="font-size:.88rem">Change <span class="mono">type</span> to
+    <span class="mono">text/plain</span> and add <span class="mono">data-consent</span>. The banner
+    swaps them back to live scripts the moment that category is granted.</p>
+    <div class="btn-row mb-1">
+      <button class="btn btn-secondary btn-sm" id="btn-copy-usage" type="button">Copy example</button>
+    </div>
+    <pre class="code" id="usage-out"></pre>
+  </section>
+
+  <div id="rec-slot"></div>
+  <div id="disclosure-slot"></div>
+
+  <section class="section" style="max-width:760px">
+    <h2>What this does that most free generators do not</h2>
+    <p>The majority of free banner snippets are decoration: they show a notice, store a flag, and
+    the analytics tag fires regardless because it was already in the page. This one holds tagged
+    scripts as inert <span class="mono">text/plain</span> until consent is granted, then swaps them
+    in. That is the actual mechanism — everything else is styling.</p>
+    <p>It also emits Google Consent Mode v2 signals with everything denied by default, before gtag
+    has a chance to load. Without that, Google Ads and GA4 lose EEA measurement regardless of what
+    your banner says.</p>
+
+    <h2>The honest limits</h2>
+    <ul>
+      <li><strong>No server-side consent log.</strong> The choice lives in the visitor's
+      localStorage. Some regulators expect a durable, auditable record you can produce on demand.
+      If you need that, you need a hosted product.</li>
+      <li><strong>No cookie scanning.</strong> It cannot tell you what your site actually sets, so
+      the categories you tick are your own judgement.</li>
+      <li><strong>No IAB TCF support.</strong> If you sell programmatic inventory, your ad partners
+      will require a certified CMP.</li>
+      <li><strong>No geolocation.</strong> The banner shows to everyone rather than only EEA
+      visitors. That is the conservative choice; targeting by region needs a server or a service.</li>
+      <li><strong>It is not legal advice.</strong> Whether you need consent, and for what, depends
+      on your jurisdiction and what your site does.</li>
+    </ul>
+
+    <h2>Design choices that are deliberate</h2>
+    <p><strong>Reject sits next to accept, at the same size.</strong> Regulators across the EU have
+    fined sites for making rejection take more clicks than acceptance. The option to remove the
+    reject button exists because some jurisdictions do not require it — but it is on by default,
+    and putting it behind a "Choose" menu is exactly the pattern being penalised.</p>
+    <p><strong>Nothing is pre-ticked.</strong> Consent has to be affirmative; a pre-checked
+    analytics box is not consent under GDPR.</p>
+    <p><strong>GPC is honoured silently.</strong> Where Global Privacy Control is legally
+    recognised, it is a binding opt-out, so the banner does not ask a question that has already
+    been answered.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-cols">
+      <div style="max-width:320px">
+        <strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
+        <span class="muted">No accounts, no AI. Nothing you type is stored.</span>
+      </div>
+      <div class="footer-links">
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <a href="../email-auth/">Email Auth</a>
+      <a href="../domain-checker/">Domain Checker</a>
+      <a href="../seo-crawler/">SEO Crawler</a>
+      <a href="../report-builder/">Report Builder</a>
+      <a href="../ad-previewer/">Ad Previewer</a>
+      <span class="muted">Consent Banner</span>
+      </div>
+    </div>
+    <div class="mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
+  </div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/consent.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

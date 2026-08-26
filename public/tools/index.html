@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Toolshed — Free Marketing Tools That Usually Sit Behind a Paywall</title>
-<meta name="description" content="Free marketing tools with no signup and no upload: n-gram wasted spend analysis, redirect map generation, bulk UTM building. Everything runs in your browser.">
+<meta name="description" content="Nine free marketing tools with no signup: wasted ad spend analysis, SEO crawling, email auth checking, redirect maps, domain availability, client reports, ad previews, UTM building and consent banners.">
 <link rel="canonical" href="/tools/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Toolshed — free marketing tools that usually sit behind a paywall">
-<meta property="og:description" content="N-gram wasted spend analysis, redirect maps, bulk UTM building. No signup, no uploads, no AI.">
+<meta property="og:description" content="Nine tools that are paid features elsewhere. No signup, no AI, nothing stored.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-family%3D%27system-ui%2Csans-serif%27%20font-size%3D%2719%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3ET%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -19,8 +19,8 @@
     <a class="brand" href="./"><span class="brand-mark">T</span> Toolshed</a>
     <nav class="site-nav">
       <a href="negative-keywords/">Negative Keywords</a>
-      <a href="redirect-map/">Redirect Map</a>
-      <a href="utm-builder/">UTM Builder</a>
+      <a href="seo-crawler/">SEO Crawler</a>
+      <a href="email-auth/">Email Auth</a>
       <button class="theme-toggle" type="button">◐</button>
     </nav>
   </div>
@@ -28,22 +28,21 @@
 
 <main>
   <section class="wrap hero">
-    <span class="eyebrow">No signup &middot; No uploads &middot; No AI</span>
+    <span class="eyebrow">Nine tools &middot; No signup &middot; No AI</span>
     <h1>Marketing tools that usually<br>sit behind a paywall</h1>
     <p class="lede">
-      Each of these is a headline feature in a subscription product. None of them needs to be —
-      they are string parsing and arithmetic. So they run here, free, entirely inside your browser.
+      Each of these is a headline feature in somebody's subscription product. Almost none of them
+      needs to be — they are string parsing, DNS lookups and arithmetic. So they run here, free,
+      and six of the nine never touch a server at all.
     </p>
   </section>
 
   <section class="wrap">
     <div class="grid grid-3">
-
       <a class="tool-card" href="negative-keywords/">
         <div class="icon">🔍</div>
         <h3>Negative Keyword &amp; Wasted Spend Finder</h3>
-        <p>Break a search terms report into word patterns, find the ones that spent real money
-        and never converted, and export a negative keyword list that blocks them.</p>
+        <p>Break a search terms report into word patterns, find the ones that spent real money and never converted, and export a negative keyword list that blocks them.</p>
         <div class="meta">
           <span class="tag tag-free">Free here</span>
           <span class="tag tag-paid">Paid in Optmyzr</span>
@@ -51,11 +50,32 @@
         </div>
       </a>
 
+      <a class="tool-card" href="seo-crawler/">
+        <div class="icon">🕷️</div>
+        <h3>Technical SEO Crawler</h3>
+        <p>Crawl a site for broken links, redirect chains, duplicate titles, missing metadata and orphan pages. No 500-URL licence wall.</p>
+        <div class="meta">
+          <span class="tag tag-free">Free here</span>
+          <span class="tag tag-paid">Capped in Screaming Frog</span>
+          <span class="tag">Respects robots.txt</span>
+        </div>
+      </a>
+
+      <a class="tool-card" href="email-auth/">
+        <div class="icon">📧</div>
+        <h3>Email Domain Auth Checker</h3>
+        <p>SPF, DKIM, DMARC and MX in one pass, with a DMARC record generator that walks you from monitoring to enforcement safely.</p>
+        <div class="meta">
+          <span class="tag tag-free">Free here</span>
+          <span class="tag tag-paid">Paid in EasyDMARC</span>
+          <span class="tag">Public DNS only</span>
+        </div>
+      </a>
+
       <a class="tool-card" href="redirect-map/">
         <div class="icon">🔀</div>
         <h3>Redirect Map Generator</h3>
-        <p>Match old URLs to new ones by slug and path similarity, review anything uncertain,
-        then export 301s for Apache, nginx, Netlify, Next.js or WordPress.</p>
+        <p>Match old URLs to new ones by slug and path similarity, review anything uncertain, then export 301s for Apache, nginx, Netlify or Next.js.</p>
         <div class="meta">
           <span class="tag tag-free">Free here</span>
           <span class="tag tag-paid">Agency billable</span>
@@ -63,11 +83,43 @@
         </div>
       </a>
 
+      <a class="tool-card" href="domain-checker/">
+        <div class="icon">🌐</div>
+        <h3>Bulk Domain Availability Checker</h3>
+        <p>Check dozens of brand names across every extension at once using official RDAP registry data. Nothing you search is logged or resold.</p>
+        <div class="meta">
+          <span class="tag tag-free">Free here</span>
+          <span class="tag tag-paid">Bulk usually gated</span>
+          <span class="tag">RDAP</span>
+        </div>
+      </a>
+
+      <a class="tool-card" href="report-builder/">
+        <div class="icon">📊</div>
+        <h3>White-Label Report Builder</h3>
+        <p>Turn GA4, Search Console and Ads CSV exports into a branded client PDF. No watermark, no connector fee, no monthly subscription.</p>
+        <div class="meta">
+          <span class="tag tag-free">Free here</span>
+          <span class="tag tag-paid">The AgencyAnalytics paywall</span>
+          <span class="tag">Agencies</span>
+        </div>
+      </a>
+
+      <a class="tool-card" href="ad-previewer/">
+        <div class="icon">🖼️</div>
+        <h3>Ad Creative Previewer &amp; Resizer</h3>
+        <p>See one creative inside real Instagram, TikTok, YouTube and LinkedIn placements with safe zones, then export every size at once.</p>
+        <div class="meta">
+          <span class="tag tag-free">Free here</span>
+          <span class="tag tag-paid">Canva Pro Magic Resize</span>
+          <span class="tag">13 placements</span>
+        </div>
+      </a>
+
       <a class="tool-card" href="utm-builder/">
         <div class="icon">🏷️</div>
         <h3>UTM Builder &amp; Tag Validator</h3>
-        <p>Build one link or thousands from a CSV, with validation that catches the tagging
-        mistakes that quietly send GA4 traffic into "Unassigned".</p>
+        <p>Build one link or thousands from a CSV, with validation that catches the tagging mistakes that quietly send GA4 traffic into &quot;Unassigned&quot;.</p>
         <div class="meta">
           <span class="tag tag-free">Free here</span>
           <span class="tag tag-paid">Bulk mode usually paid</span>
@@ -75,6 +127,16 @@
         </div>
       </a>
 
+      <a class="tool-card" href="consent-banner/">
+        <div class="icon">🍪</div>
+        <h3>Cookie Consent Banner Generator</h3>
+        <p>A self-contained banner that genuinely blocks tags until consent and signals Google Consent Mode v2 — not just a notice that changes nothing.</p>
+        <div class="meta">
+          <span class="tag tag-free">Free here</span>
+          <span class="tag tag-paid">Paid in CookieYes</span>
+          <span class="tag">GDPR</span>
+        </div>
+      </a>
     </div>
   </section>
 
@@ -82,66 +144,45 @@
     <div style="max-width:720px">
       <h2>How this site pays for itself</h2>
       <p>The tools are free and always will be. When a tool finds a problem it cannot fix for you
-      — a campaign that needs monitoring every week rather than once, a migration that needs live
-      link data — it points at a product that does, and some of those links are affiliate links.
-      If you buy through one, this site earns a commission and you pay the same price.</p>
-      <p>Two things that follows from that, which are worth stating plainly: the analysis never
-      changes based on who pays. A recommendation appears because the tool found something, not
-      to manufacture a reason to show a link. And nothing you put into these tools is uploaded,
-      stored, or seen by anyone — there is no server to send it to.</p>
-    </div>
-  </section>
+      — a campaign that needs watching every week rather than once, a migration that needs live
+      link data, a consent log a regulator might ask for — it points at a product that can, and
+      some of those links are affiliate links. If you buy through one, this site earns a
+      commission and you pay the same price.</p>
+      <p>Three things follow from that, worth stating plainly. The analysis never changes based on
+      who pays: a recommendation appears because the tool found something, not to manufacture a
+      reason to show a link. Where the best answer has no affiliate programme, it is still the one
+      named. And nothing you put into these tools is uploaded, stored or seen by anyone.</p>
 
-  <section class="wrap section-tight">
-    <h2>Being built next</h2>
-    <p class="muted mb-2" style="max-width:640px">The same test applies to each: genuinely
-    paywalled elsewhere, no paid data API behind it, and useful enough on its own to be worth
-    someone's bookmark.</p>
-    <div class="grid grid-3">
-      <div class="tool-card soon"><div class="icon">📧</div><h3>Email Domain Auth Checker</h3>
-        <p>SPF, DKIM, DMARC, MX and DNSSEC in one pass, plus a DMARC record generator that walks
-        you from none to reject.</p><div class="meta"><span class="tag tag-soon">Next up</span>
-        <span class="tag">Needs a small backend</span></div></div>
-
-      <div class="tool-card soon"><div class="icon">🌐</div><h3>Domain &amp; Handle Checker</h3>
-        <p>Check fifty brand names across every TLD at once via RDAP, with registration links
-        next to whatever is free.</p><div class="meta"><span class="tag tag-soon">Planned</span>
-        <span class="tag">Needs a small backend</span></div></div>
-
-      <div class="tool-card soon"><div class="icon">🕷️</div><h3>Technical SEO Crawler</h3>
-        <p>Broken links, redirect chains, duplicate titles, missing metas, orphan pages —
-        without the 500-URL cap.</p><div class="meta"><span class="tag tag-soon">Planned</span>
-        <span class="tag">Server cost</span></div></div>
-
-      <div class="tool-card soon"><div class="icon">📊</div><h3>White-Label Report Builder</h3>
-        <p>Drop in GA4 and Search Console exports, add your logo, get a branded client PDF.</p>
-        <div class="meta"><span class="tag tag-soon">Planned</span>
-        <span class="tag tag-free">Fully client-side</span></div></div>
-
-      <div class="tool-card soon"><div class="icon">🖼️</div><h3>Ad Creative Previewer</h3>
-        <p>One upload rendered inside real Meta, TikTok and YouTube placements with safe zones,
-        then exported at every size.</p><div class="meta"><span class="tag tag-soon">Planned</span>
-        <span class="tag tag-free">Fully client-side</span></div></div>
-
-      <div class="tool-card soon"><div class="icon">🍪</div><h3>Consent Banner Generator</h3>
-        <p>A configurable, embeddable consent script with the policy text to go with it.</p>
-        <div class="meta"><span class="tag tag-soon">Planned</span>
-        <span class="tag tag-free">Fully client-side</span></div></div>
+      <h2>Where the work actually happens</h2>
+      <p>Six of the nine run entirely in your browser — the file you drop in is parsed by
+      JavaScript in the tab and never leaves the machine. The other three need a server for one
+      narrow reason each: DNS lookups, RDAP queries, and fetching pages cross-origin. Those three
+      are rate limited and refuse to touch private network addresses.</p>
     </div>
   </section>
 </main>
 
 <footer class="site-footer">
-  <div class="wrap footer-cols">
-    <div><strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
-      <span class="muted">Everything runs in your browser. No accounts, no uploads, no AI.</span></div>
-    <div>
-      <a href="negative-keywords/">Negative Keywords</a> &middot;
-      <a href="redirect-map/">Redirect Map</a> &middot;
+  <div class="wrap">
+    <div class="footer-cols">
+      <div style="max-width:320px">
+        <strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
+        <span class="muted">No accounts, no AI. Nothing you type is stored.</span>
+      </div>
+      <div class="footer-links">
+      <a href="negative-keywords/">Negative Keywords</a>
+      <a href="redirect-map/">Redirect Map</a>
       <a href="utm-builder/">UTM Builder</a>
+      <a href="email-auth/">Email Auth</a>
+      <a href="domain-checker/">Domain Checker</a>
+      <a href="seo-crawler/">SEO Crawler</a>
+      <a href="report-builder/">Report Builder</a>
+      <a href="ad-previewer/">Ad Previewer</a>
+      <a href="consent-banner/">Consent Banner</a>
+      </div>
     </div>
+    <div class="mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
   </div>
-  <div class="wrap mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
 </footer>
 
 <script src="assets/config.js"></script>

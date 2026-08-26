@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical SEO Crawler — Free Site Audit, No 500-URL Cap | Toolshed</title>
+<meta name="description" content="Crawl your site for broken links, redirect chains, duplicate titles, missing metadata and orphan pages. Free, no signup, respects robots.txt.">
+<link rel="canonical" href="/tools/seo-crawler/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Technical SEO Crawler — Free Site Audit, No 500-URL Cap | Toolshed">
+<meta property="og:description" content="Crawl your site for broken links, redirect chains, duplicate titles, missing metadata and orphan pages. Free, no signup, respects robots.txt.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-family%3D%27system-ui%2Csans-serif%27%20font-size%3D%2719%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3ET%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark">T</span> Toolshed</a>
+    <nav class="site-nav">
+      <a href="../">All tools</a>
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <button class="theme-toggle" type="button">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="breadcrumb"><a href="../">Tools</a> &rsaquo; SEO Crawler</p>
+  <div style="max-width:760px">
+    <h1>Technical SEO Crawler</h1>
+    <p class="lede muted" style="font-size:1.08rem">
+      Crawl a site and get back the technical problems that quietly cost rankings: broken pages,
+      redirect chains, duplicate titles, missing metadata, orphaned pages, images with no alt text.
+      No 500-URL cap behind a licence — just an honest one you can see.
+    </p>
+  </div>
+
+  <section class="card">
+    <div class="field-row field-row-3">
+      <div class="field">
+        <label for="in-url">Start URL</label>
+        <input type="text" id="in-url" placeholder="https://example.com" autocomplete="off" spellcheck="false">
+        <div class="hint">Only this site is crawled — external links are checked, not followed.</div>
+      </div>
+      <div class="field">
+        <label for="in-max">Pages to crawl</label>
+        <select id="in-max">
+          <option value="10">10 — quick look</option>
+          <option value="25" selected>25 — default</option>
+          <option value="50">50 — maximum</option>
+        </select>
+        <div class="hint">Capped at 50 and 25 seconds. This runs on a small free server.</div>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <div class="btn-row">
+          <button class="btn" id="btn-crawl" type="button">Crawl site</button>
+        </div>
+      </div>
+    </div>
+    <div id="error" class="callout callout-danger mt-2 hidden"></div>
+    <div class="callout mt-2">
+      <p style="margin:0"><strong>This crawler identifies itself as ToolshedBot and obeys your
+      robots.txt.</strong> If robots.txt disallows the start URL, it stops and says so rather than
+      crawling anyway.</p>
+    </div>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="card mt-3">
+      <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+        <div class="grade" id="score">–</div>
+        <div style="flex:1;min-width:240px">
+          <h2 style="margin:0 0 4px" id="result-origin"></h2>
+          <p class="muted mb-0" id="result-summary"></p>
+        </div>
+      </div>
+      <div id="partial" class="mt-2"></div>
+    </div>
+
+    <div class="stat-row mt-2" id="stats"></div>
+    <div id="rec-slot"></div>
+    <div id="disclosure-slot"></div>
+
+    <div class="card mt-2">
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <h2 style="font-size:1.1rem;margin:0">What to fix</h2>
+        <span class="muted" style="font-size:.85rem" id="issue-count"></span>
+      </div>
+      <div class="btn-row mt-1 mb-2">
+        <button class="btn btn-secondary btn-sm sev-filter" data-sev="all" type="button">All</button>
+        <button class="btn btn-secondary btn-sm sev-filter" data-sev="error" type="button">Errors</button>
+        <button class="btn btn-secondary btn-sm sev-filter" data-sev="warn" type="button">Warnings</button>
+        <button class="btn btn-secondary btn-sm sev-filter" data-sev="info" type="button">Notices</button>
+        <button class="btn btn-secondary btn-sm" id="btn-csv" type="button">Download CSV</button>
+      </div>
+      <div id="issues"></div>
+    </div>
+
+    <div class="card mt-2">
+      <h2 style="font-size:1.1rem">Every page crawled</h2>
+      <div class="table-scroll" style="max-height:560px;overflow-y:auto">
+        <table class="data"><thead><tr>
+          <th>URL</th><th class="num">Status</th><th>Title</th><th class="num">H1</th>
+          <th class="num">Words</th><th class="num">KB</th><th class="num">Inbound</th><th>Flags</th>
+        </tr></thead><tbody id="pages"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="max-width:760px">
+    <h2>Why this is normally paid</h2>
+    <p>Screaming Frog stops at 500 URLs without a licence. Ahrefs and Semrush put site auditing
+    behind a full subscription. The crawl itself is not the expensive part — fetching pages and
+    checking tags is cheap — the cost is bandwidth and CPU at scale, which is exactly why the cap
+    here is 50 pages and stated up front rather than discovered when you hit it.</p>
+
+    <h2>What the findings mean</h2>
+    <p><strong>Errors</strong> are broken things: pages that return 4xx or 5xx, links that go
+    nowhere, conflicting canonical tags. These waste crawl budget and lose visitors outright.</p>
+    <p><strong>Warnings</strong> are things working against you: duplicate titles that make pages
+    compete with one another, missing descriptions that let Google write its own, pages set to
+    noindex that you probably meant to be indexable, images with no alt text.</p>
+    <p><strong>Notices</strong> are worth knowing but rarely urgent: thin pages, long titles,
+    missing lang attributes, single redirects on internal links.</p>
+
+    <h2>The limits, stated plainly</h2>
+    <ul>
+      <li><strong>50 pages, 25 seconds.</strong> Enough to characterise a site's template
+      problems, which repeat. Not enough to inventory a large one.</li>
+      <li><strong>25 outbound links checked.</strong> Broken-link detection is a sample, not a
+      complete audit.</li>
+      <li><strong>No JavaScript rendering.</strong> The raw HTML is what gets scanned. A site
+      that renders its content client-side will look emptier here than it is — that is also
+      roughly how a crawler on a bad day sees it.</li>
+      <li><strong>Orphan detection is crawl-scoped.</strong> A page linked from somewhere outside
+      the 50 crawled will be reported as orphaned when it is not.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-cols">
+      <div style="max-width:320px">
+        <strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
+        <span class="muted">No accounts, no AI. Nothing you type is stored.</span>
+      </div>
+      <div class="footer-links">
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <a href="../email-auth/">Email Auth</a>
+      <a href="../domain-checker/">Domain Checker</a>
+      <span class="muted">SEO Crawler</span>
+      <a href="../report-builder/">Report Builder</a>
+      <a href="../ad-previewer/">Ad Previewer</a>
+      <a href="../consent-banner/">Consent Banner</a>
+      </div>
+    </div>
+    <div class="mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
+  </div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/csv.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

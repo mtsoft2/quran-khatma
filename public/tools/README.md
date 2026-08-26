@@ -1,33 +1,63 @@
 # Toolshed
 
-Free marketing tools that are normally paywalled, built as a lead magnet monetised
-through contextual affiliate links.
+Nine free marketing tools, each a paid feature somewhere else, built as a lead
+magnet monetised through contextual affiliate links.
 
-Served at `/tools/` by the existing Express static middleware — no server changes,
-no new dependencies. Every tool runs entirely in the visitor's browser: no uploads,
-no API keys, no per-request cost, so traffic is free regardless of volume.
+The static site is served at `/tools/` by the existing Express static middleware.
+Three tools also need a small API, mounted at `/api/tools` from `tools-api/`.
+No new npm dependencies — everything uses Node built-ins.
+
+## The tools
+
+| Tool | Runs | Paywalled by |
+|---|---|---|
+| Negative Keyword & Wasted Spend Finder | browser | Optmyzr, Adalysis |
+| Technical SEO Crawler | server | Screaming Frog (500-URL cap), Ahrefs |
+| Email Domain Auth Checker | server | EasyDMARC, dmarcian |
+| Redirect Map Generator | browser | agency billable hours |
+| Bulk Domain Availability Checker | server | bulk search is gated everywhere |
+| White-Label Report Builder | browser | AgencyAnalytics, DashThis |
+| Ad Creative Previewer & Resizer | browser | Canva Pro, Creatopy |
+| UTM Builder & Tag Validator | browser | bulk mode in campaign platforms |
+| Cookie Consent Banner Generator | browser | CookieYes, Termly |
+
+Six of nine never touch the server: one static page is served and every
+subsequent computation happens in the visitor's browser, so ten thousand users
+cost the same as one. Those six can be lifted onto Cloudflare Pages unchanged.
 
 ## Layout
 
 ```
-tools/
-├── index.html              hub / landing page
+public/tools/
+├── index.html            hub
+├── sitemap.xml           update the domain before submitting
+├── robots.txt            same
 ├── assets/
-│   ├── site.css            design system (theme-aware, no framework)
-│   ├── config.js           brand + affiliate registry   <-- edit this to earn
-│   ├── site.js             shared runtime (theme, toast, copy, downloads,
-│   │                       file reading w/ encoding detection, affiliate render)
-│   ├── csv.js              delimited parsing for messy ad-platform exports
-│   ├── ngram.js            wasted-spend engine
-│   ├── redirects.js        URL matching engine
-│   └── utm.js              UTM building + validation
-├── negative-keywords/      Negative Keyword & Wasted Spend Finder
-├── redirect-map/           Redirect Map Generator
-└── utm-builder/            UTM Builder & Campaign Tag Validator
+│   ├── site.css          design system (theme-aware, no framework)
+│   ├── config.js         affiliate registry        <-- edit this to earn
+│   ├── site.js           shared runtime
+│   ├── csv.js            delimited parsing for messy ad-platform exports
+│   ├── ngram.js          wasted-spend engine
+│   ├── redirects.js      URL matching engine
+│   ├── utm.js            UTM building + validation
+│   ├── chart.js          dependency-free SVG charts
+│   ├── report.js         report data ingest
+│   ├── placements.js     ad placement specs + safe zones
+│   └── consent.js        consent banner code generation
+└── <one directory per tool>
+
+tools-api/                Express router, mounted at /api/tools
+├── index.js              routes, rate limits, caching
+├── net.js                SSRF guards + safe fetch
+├── limits.js             per-IP rate limiting, response cache
+├── email-auth.js         SPF / DKIM / DMARC / MX
+├── domains.js            RDAP availability
+├── crawler.js            crawl + issue analysis
+└── html.js               HTML scanning, robots.txt
 ```
 
-Engines are pure functions with no DOM access, so they can be unit tested under
-Node by stubbing `global.window`.
+Engines are pure functions with no DOM access, so they unit test under Node by
+stubbing `global.window`.
 
 ## Turning on the money
 
@@ -40,39 +70,60 @@ optmyzr: {
   ref: '',              // <-- paste your affiliate ID here
   refParam: 'ref',      // the program's affiliate query parameter
   sub: 'subid',         // sub-ID parameter, or null if unsupported
-  ...
 }
 ```
 
 While `ref` is empty the link renders as a plain outbound link, with no
-`rel="sponsored"` and no FTC disclosure banner — because nothing is monetised yet.
-The moment you paste an ID in, that link becomes `rel="sponsored nofollow"`, starts
-carrying a `<tool>__<placement>` sub-ID, and the disclosure appears on every page
-showing it. The site can't claim a paid relationship it doesn't have, or hide one
-it does.
+`rel="sponsored"` and no FTC disclosure banner — because nothing is monetised
+yet. Setting a `ref` flips that link to `rel="sponsored nofollow"`, attaches a
+`<tool>__<placement>` sub-ID, and reveals the disclosure on every page showing
+it. The site cannot claim a paid relationship it does not have, or hide one it
+does.
 
-Placements currently firing:
+Two entries (`cloudflareregistrar`, `screamingfrog`) have no affiliate programme
+and are listed anyway, because they are the right answer for their finding.
+Leave them.
 
-| Tool | Placement | Fires when |
-|---|---|---|
-| negative-keywords | `wasted-spend-headline` | analysis finds wasted spend |
-| negative-keywords | `negative-list-built` | user has selected patterns |
-| redirect-map | `unmatched-urls` | some URLs have no confident match |
-| utm-builder | `single-link-built` | a valid link is generated |
-| utm-builder | `bulk-links-built` | a bulk run completes |
+## Before deploying
 
-Sub-IDs mean you can see which specific *finding* earns clicks, then build more
-tools around that finding.
+1. Replace `example.com` in `sitemap.xml`, `robots.txt`, and the crawler's
+   User-Agent string in `tools-api/crawler.js`.
+2. Set your affiliate IDs in `assets/config.js`.
+3. The crawler is the only tool with meaningful server cost. Render's free tier
+   (512 MB, spins down when idle) will handle light traffic; budget for a paid
+   instance if it gets popular.
 
-## Which tools to add next
+## Security notes for the API
 
-Ranked by (paywalled elsewhere) × (no paid data API) × (affiliate fit). The roadmap
-cards on the hub page list the shortlist. Note that anything needing SERP position,
-keyword volume, or backlink data requires a paid data API and breaks the zero-cost
-model — those were deliberately excluded.
+The three server-backed tools take a hostname or URL from anonymous visitors,
+so `tools-api/net.js` is the important file:
 
-## Portability
+- Every host is resolved and checked against private, loopback, link-local,
+  CGNAT, multicast and reserved ranges — including IPv4-mapped IPv6 forms.
+  Cloud metadata at `169.254.169.254` is blocked by range, and by name.
+- Redirects are followed manually with the same check at every hop, because a
+  public URL is free to redirect somewhere private.
+- Only `http:` and `https:` are accepted; credentials in URLs are refused.
+- Responses are size-capped and time-limited; bodies stream and stop at the cap.
+- Per-IP rate limits, with the crawler costing more of the budget than a DNS
+  lookup.
+- HTML scanning uses linear scanners rather than `/<[^>]*>/g`, which is
+  quadratic on pathological input and was a reachable denial of service.
 
-Nothing here touches `server.js`, MongoDB, or any Express route. The whole
-directory is static and can be lifted onto Cloudflare Pages or Netlify unchanged
-if the tools outgrow sharing a host with the main app.
+## Known limits, stated deliberately
+
+These are surfaced in the UI rather than hidden:
+
+- **DNSSEC is not checked.** Node's resolver exposes neither DS records nor the
+  AD flag, so any answer would be a guess.
+- **Blacklist checks are absent.** The major DNSBLs block cloud IPs, so results
+  would be unreliable.
+- **RDAP does not cover every ccTLD.** `.de` and `.co.uk` return "can't check"
+  rather than a guess.
+- **DKIM has no discovery mechanism.** 45 common selectors are probed; a
+  wildcard `*._domainkey` record is detected with a control probe so it does not
+  report 45 phantom keys.
+- **A failed DNS lookup is never reported as a missing record.** The grade shows
+  `?` and says which lookup failed.
+- **The crawler caps at 50 pages and 25 seconds**, does not execute JavaScript,
+  and scopes orphan detection to what it crawled.

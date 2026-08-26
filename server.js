@@ -12,8 +12,12 @@ const DATA_DIR = process.env.DATA_DIR || __dirname;
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Toolshed marketing tools (/tools). Self-contained: this router owns its own
+// rate limiting and SSRF guards and shares no state with the khatma app.
+app.use('/api/tools', require('./tools-api'));
 
 app.get('/admin', (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -295,8 +299,24 @@ app.post('/api/admin/remove-reader', async (req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
+  const isTools = req.path && req.path.indexOf('/api/tools') === 0;
+
+  // Body-parser rejections carry their own meaningful status.
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: isTools ? 'That request body is too large.' : 'الطلب كبير جداً'
+    });
+  }
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({
+      error: isTools ? 'That request body is not valid JSON.' : 'صيغة الطلب غير صحيحة'
+    });
+  }
+
   console.error(err);
-  res.status(500).json({ error: 'خطأ في الخادم' });
+  res.status(500).json({
+    error: isTools ? 'Something went wrong on the server.' : 'خطأ في الخادم'
+  });
 });
 
 (async () => {

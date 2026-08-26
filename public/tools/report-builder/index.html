@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>White-Label Client Report Builder — Free Branded PDF Reports | Toolshed</title>
+<meta name="description" content="Turn GA4, Search Console and Google Ads CSV exports into a branded client PDF. Free, no watermark, no connectors, runs entirely in your browser.">
+<link rel="canonical" href="/tools/report-builder/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="White-Label Client Report Builder — Free Branded PDF Reports | Toolshed">
+<meta property="og:description" content="Turn GA4, Search Console and Google Ads CSV exports into a branded client PDF. Free, no watermark, no connectors, runs entirely in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-family%3D%27system-ui%2Csans-serif%27%20font-size%3D%2719%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3ET%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  /* ---- report canvas ---- */
+  .report { background:#fff; color:#15151d; border:1px solid var(--border);
+            border-radius:var(--radius-lg); padding:44px 46px; box-shadow:var(--shadow-sm); }
+  :root[data-theme="dark"] .report, :root:not([data-theme="light"]) .report { color:#15151d; }
+  .report h1,.report h2,.report h3,.report p,.report td,.report th,.report div { color:inherit; }
+  .rpt-cover { border-bottom:3px solid var(--brand,#4f46e5); padding-bottom:22px; margin-bottom:26px;
+               display:flex; gap:22px; align-items:flex-start; flex-wrap:wrap; }
+  .rpt-logo { max-height:56px; max-width:200px; object-fit:contain; }
+  .rpt-cover h1 { font-size:1.75rem; margin:0 0 5px; color:var(--brand,#4f46e5); }
+  .rpt-cover .sub { font-size:.94rem; color:#5b5b6e; margin:0; }
+  .rpt-section { margin-top:34px; page-break-inside:avoid; }
+  .rpt-section > h2 { font-size:1.12rem; margin:0 0 3px; color:#15151d;
+                      border-left:4px solid var(--brand,#4f46e5); padding-left:11px; }
+  .rpt-section > .sub { font-size:.84rem; color:#6b6b7e; margin:0 0 16px; padding-left:15px; }
+  .rpt-kpis { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+  .rpt-kpi { border:1px solid #e4e4ed; border-radius:10px; padding:14px 16px; background:#fafafd; }
+  .rpt-kpi .k { font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:#6b6b7e; font-weight:650; }
+  .rpt-kpi .v { font-size:1.5rem; font-weight:700; letter-spacing:-.02em; margin-top:3px;
+                font-variant-numeric:tabular-nums; color:var(--brand,#4f46e5); }
+  .rpt-table { width:100%; border-collapse:collapse; font-size:.83rem; margin-top:14px; }
+  .rpt-table th,.rpt-table td { padding:7px 10px; text-align:left; border-bottom:1px solid #e9e9f0; }
+  .rpt-table th { background:#f4f4f8; font-size:.72rem; text-transform:uppercase;
+                  letter-spacing:.04em; color:#5b5b6e; font-weight:650; }
+  .rpt-table td.num,.rpt-table th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .rpt-foot { margin-top:36px; padding-top:16px; border-top:1px solid #e4e4ed;
+              font-size:.78rem; color:#80809a; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .report svg text { fill:#15151d; }
+  .report .chart-muted text { fill:#6b6b7e; }
+
+  /* ---- print ---- */
+  @page { size:A4; margin:14mm; }
+  @media print {
+    .site-header,.site-footer,.no-print,.breadcrumb { display:none !important; }
+    body { background:#fff !important; }
+    .wrap { max-width:none; padding:0; }
+    .report { border:none; box-shadow:none; padding:0; border-radius:0; }
+    .rpt-section { page-break-inside:avoid; }
+    a[href]:after { content:''; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark">T</span> Toolshed</a>
+    <nav class="site-nav">
+      <a href="../">All tools</a>
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <button class="theme-toggle" type="button">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="breadcrumb"><a href="../">Tools</a> &rsaquo; Report Builder</p>
+
+  <div class="no-print" style="max-width:760px">
+    <h1>White-Label Client Report Builder</h1>
+    <p class="lede muted" style="font-size:1.08rem">
+      Drop in the CSV exports you already download from GA4, Search Console or Google Ads.
+      Add a logo and a colour. Print to PDF. No connectors, no monthly fee, and no watermark
+      on the way out.
+    </p>
+    <div class="callout callout-ok mb-2">
+      <p><strong>Your client's data never leaves this tab.</strong> The files are parsed in the
+      browser and the PDF is produced by your own print dialog. Nothing is uploaded.</p>
+    </div>
+  </div>
+
+  <section class="card no-print">
+    <h2 style="font-size:1.05rem">1. Add your exports</h2>
+    <p class="muted" style="font-size:.88rem">
+      Add as many as you like — each becomes a section. A file with a date column becomes a trend
+      chart; one with a text dimension (page, query, channel) becomes a ranked breakdown.
+    </p>
+    <div class="dropzone" id="drop" tabindex="0" role="button" aria-label="Upload CSV exports">
+      <div class="big">📊</div><strong>Drop CSV exports here</strong>
+      <span>GA4 &middot; Search Console &middot; Google Ads &middot; Bing &middot; anything with a header row</span>
+    </div>
+    <input type="file" id="file" class="hidden" accept=".csv,.tsv,.txt" multiple>
+    <div class="btn-row mt-2">
+      <button class="btn btn-secondary btn-sm" id="btn-sample" type="button">Load sample data</button>
+      <button class="btn btn-secondary btn-sm" id="btn-clear" type="button">Remove all</button>
+    </div>
+    <div id="files" class="mt-2"></div>
+    <div id="error" class="callout callout-danger mt-2 hidden"></div>
+  </section>
+
+  <section class="card no-print mt-2">
+    <h2 style="font-size:1.05rem">2. Brand it</h2>
+    <div class="field-row field-row-3">
+      <div class="field">
+        <label for="in-client">Client name</label>
+        <input type="text" id="in-client" placeholder="Acme Corporation" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="in-title">Report title</label>
+        <input type="text" id="in-title" value="Monthly Performance Report" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="in-period">Period</label>
+        <input type="text" id="in-period" placeholder="August 2026" autocomplete="off">
+      </div>
+    </div>
+    <div class="field-row field-row-3 mt-2">
+      <div class="field">
+        <label for="in-agency">Prepared by</label>
+        <input type="text" id="in-agency" placeholder="Your agency name" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="in-color">Brand colour</label>
+        <input type="color" id="in-color" value="#4f46e5" style="height:38px;padding:3px">
+        <div class="hint">Applies to headings and KPI figures. Chart marks keep an
+        accessibility-validated palette.</div>
+      </div>
+      <div class="field">
+        <label for="in-logo">Logo</label>
+        <input type="file" id="in-logo" accept="image/*">
+        <div class="hint">Embedded into the page, never uploaded.</div>
+      </div>
+    </div>
+    <div class="field mt-2">
+      <label for="in-notes">Commentary <span class="muted">optional</span></label>
+      <textarea id="in-notes" rows="3" placeholder="What happened this month and what you're doing next. This is the part clients actually read."></textarea>
+    </div>
+  </section>
+
+  <section class="btn-row no-print mt-2">
+    <button class="btn" id="btn-print" type="button">Print / Save as PDF</button>
+    <button class="btn btn-secondary" id="btn-refresh" type="button">Refresh preview</button>
+  </section>
+
+  <section class="mt-2">
+    <div id="report" class="report">
+      <p class="muted center" style="padding:50px 0;margin:0">
+        Add a CSV export above and the report builds itself here.
+      </p>
+    </div>
+  </section>
+
+  <section class="section no-print" style="max-width:760px">
+    <h2>Why white-labelling is the paywall</h2>
+    <p>Every agency reporting platform gives away the dashboard and charges for two things:
+    removing their logo, and exporting a PDF. AgencyAnalytics, DashThis and Whatagraph all draw
+    the line in the same place, because that is the moment the report stops being for you and
+    starts being for your client.</p>
+    <p>What you genuinely give up by using this instead of a paid platform is the live connection.
+    A subscription pulls the numbers automatically every month; here you export the CSVs yourself.
+    If you are producing reports for twenty clients, that difference is worth paying for. For two
+    or three, it is ten minutes.</p>
+
+    <h2>Two things it gets right that spreadsheets get wrong</h2>
+    <p><strong>Rates are averaged, not summed.</strong> Add up a CTR column across thirty days and
+    you get 84%, which is nonsense. CTR, position, bounce rate and engagement rate are averaged;
+    clicks, sessions, cost and conversions are summed.</p>
+    <p><strong>Chart colours are not your brand colour.</strong> Brand colours are chosen to look
+    good on a website, not to stay distinguishable to a colourblind reader on a greyscale office
+    printer. Your colour drives the headings and figures; the chart marks use a palette validated
+    for contrast and colour-vision separation.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-cols">
+      <div style="max-width:320px">
+        <strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
+        <span class="muted">No accounts, no AI. Nothing you type is stored.</span>
+      </div>
+      <div class="footer-links">
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <a href="../email-auth/">Email Auth</a>
+      <a href="../domain-checker/">Domain Checker</a>
+      <a href="../seo-crawler/">SEO Crawler</a>
+      <span class="muted">Report Builder</span>
+      <a href="../ad-previewer/">Ad Previewer</a>
+      <a href="../consent-banner/">Consent Banner</a>
+      </div>
+    </div>
+    <div class="mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
+  </div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/csv.js"></script>
+<script src="../assets/chart.js"></script>
+<script src="../assets/report.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
