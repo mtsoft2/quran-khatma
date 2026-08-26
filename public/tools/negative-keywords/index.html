@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Negative Keyword &amp; Wasted Spend Finder — Free N-Gram Analysis | Toolshed</title>
+<meta name="description" content="Upload your Google Ads or Microsoft Ads search terms report and find the word patterns burning budget with zero conversions. Free n-gram analysis, no signup, runs entirely in your browser.">
+<link rel="canonical" href="/tools/negative-keywords/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Negative Keyword &amp; Wasted Spend Finder">
+<meta property="og:description" content="Find the word patterns burning your ad budget with zero conversions. Free, no signup, runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-family%3D%27system-ui%2Csans-serif%27%20font-size%3D%2719%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3ET%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark">T</span> Toolshed</a>
+    <nav class="site-nav">
+      <a href="../">All tools</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <button class="theme-toggle" type="button">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <p class="breadcrumb"><a href="../">Tools</a> &rsaquo; Negative Keyword Finder</p>
+
+  <div style="max-width:760px">
+    <h1>Negative Keyword &amp; Wasted Spend Finder</h1>
+    <p class="lede muted" style="font-size:1.08rem">
+      Drop in your search terms report. This breaks every query into one-, two- and
+      three-word patterns, adds up what each pattern cost you, and shows which ones
+      have spent real money and never converted once.
+    </p>
+    <div class="callout callout-ok mb-2">
+      <p><strong>Nothing is uploaded.</strong> The file is parsed and analysed by JavaScript
+      in this browser tab. There is no server, no account, and no copy of your data anywhere.</p>
+    </div>
+  </div>
+
+  <!-- ============ STEP 1: input ============ -->
+  <section id="step-input" class="card">
+    <h2 style="font-size:1.1rem">1. Add your search terms report</h2>
+    <p class="muted" style="font-size:.9rem">
+      Works with Google Ads, Microsoft Ads and Meta Ads exports — CSV, TSV or Excel-saved-as-CSV.
+      Title rows, total rows and UTF-16 encoding are handled automatically.
+    </p>
+
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload search terms report">
+      <div class="big">📄</div>
+      <strong>Drop your report here, or click to browse</strong>
+      <span>.csv &middot; .tsv &middot; .txt &mdash; up to about 200,000 rows</span>
+    </div>
+    <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="hidden">
+
+    <div class="btn-row mt-2">
+      <button class="btn btn-secondary btn-sm" id="btn-paste" type="button">Paste data instead</button>
+      <button class="btn btn-secondary btn-sm" id="btn-sample" type="button">Try it with sample data</button>
+    </div>
+
+    <div id="paste-area" class="hidden mt-2">
+      <label for="paste-input">Paste rows from your spreadsheet (headers included)</label>
+      <textarea id="paste-input" placeholder="Search term&#9;Impr.&#9;Clicks&#9;Cost&#9;Conversions&#10;free crm software&#9;1204&#9;83&#9;412.55&#9;0"></textarea>
+      <div class="btn-row mt-1">
+        <button class="btn btn-sm" id="btn-parse-paste" type="button">Analyse pasted data</button>
+      </div>
+    </div>
+
+    <div id="input-error" class="callout callout-danger mt-2 hidden"></div>
+  </section>
+
+  <!-- ============ STEP 2: column mapping ============ -->
+  <section id="step-map" class="card hidden">
+    <h2 style="font-size:1.1rem">2. Check the columns</h2>
+    <p class="muted" style="font-size:.9rem" id="map-summary"></p>
+    <div class="field-row field-row-3" id="map-fields"></div>
+    <div class="btn-row mt-2">
+      <button class="btn" id="btn-analyse" type="button">Run the analysis</button>
+      <button class="btn btn-secondary" id="btn-reset" type="button">Start over</button>
+    </div>
+  </section>
+
+  <!-- ============ STEP 3: results ============ -->
+  <section id="step-results" class="hidden">
+
+    <div class="stat-row mt-3" id="stats"></div>
+
+    <!-- the affiliate moment: attached directly to the wasted-spend finding -->
+    <div id="rec-slot"></div>
+    <div id="disclosure-slot"></div>
+
+    <div class="card mt-2">
+      <h2 style="font-size:1.1rem">Controls</h2>
+      <div class="field-row field-row-3">
+        <div class="field">
+          <label for="opt-threshold">Wasted-spend threshold</label>
+          <input type="number" id="opt-threshold" min="0" step="0.01">
+          <div class="hint" id="threshold-hint"></div>
+        </div>
+        <div class="field">
+          <label for="opt-minimpr">Ignore terms under N impressions</label>
+          <input type="number" id="opt-minimpr" min="0" step="1" value="0">
+          <div class="hint">Filters out long-tail noise before grouping.</div>
+        </div>
+        <div class="field">
+          <label for="opt-match">Negative match type</label>
+          <select id="opt-match">
+            <option value="phrase" selected>Phrase — "free crm"</option>
+            <option value="broad">Broad — free crm</option>
+            <option value="exact">Exact — [free crm]</option>
+          </select>
+          <div class="hint">Phrase is the safe default for n-grams.</div>
+        </div>
+      </div>
+      <div class="field-row field-row-3 mt-2">
+        <div class="field">
+          <label>Pattern length</label>
+          <div class="btn-row">
+            <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0">
+              <input type="checkbox" class="opt-size" value="1" checked style="width:auto"> 1 word</label>
+            <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0">
+              <input type="checkbox" class="opt-size" value="2" checked style="width:auto"> 2 words</label>
+            <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0">
+              <input type="checkbox" class="opt-size" value="3" checked style="width:auto"> 3 words</label>
+          </div>
+        </div>
+        <div class="field">
+          <label>Filters</label>
+          <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0">
+            <input type="checkbox" id="opt-wasted-only" checked style="width:auto">
+            Show wasted patterns only</label>
+          <label class="hint" style="display:flex;gap:6px;align-items:center;margin:4px 0 0">
+            <input type="checkbox" id="opt-stopwords" style="width:auto">
+            Include single stopwords ("for", "my")</label>
+        </div>
+        <div class="field">
+          <label for="opt-search">Filter patterns</label>
+          <input type="text" id="opt-search" placeholder="e.g. free, jobs, cheap">
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-2" id="selection-card">
+      <h2 style="font-size:1.1rem">Your negative keyword list</h2>
+      <p class="muted" style="font-size:.9rem" id="selection-summary">
+        Tick patterns below, or let the tool pick the shortest list that blocks the same queries.
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-sm" id="btn-select-safe" type="button">Build minimal safe list</button>
+        <button class="btn btn-secondary btn-sm" id="btn-clear" type="button">Clear selection</button>
+        <button class="btn btn-secondary btn-sm" id="btn-copy" type="button">Copy list</button>
+        <button class="btn btn-secondary btn-sm" id="btn-dl-editor" type="button">Download for Google Ads Editor</button>
+        <button class="btn btn-secondary btn-sm" id="btn-dl-full" type="button">Download full analysis (CSV)</button>
+      </div>
+      <div id="selection-preview" class="mt-2 hidden">
+        <label for="neg-output">Negative keywords</label>
+        <textarea id="neg-output" readonly rows="7"></textarea>
+      </div>
+      <div id="rec-slot-2"></div>
+    </div>
+
+    <div class="card mt-2">
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <h2 style="font-size:1.1rem;margin:0">Patterns</h2>
+        <span class="muted" style="font-size:.85rem" id="table-count"></span>
+      </div>
+      <p class="hint mb-1">
+        Risk is about what happens if you negate the pattern:
+        <span class="tag tag-free">safe</span> never converted and touches little spend &middot;
+        <span class="tag tag-paid">caution</span> covers more than 20% of spend, or is one common word &middot;
+        <span class="tag" style="background:var(--danger-soft);color:var(--danger);border-color:var(--danger-border)">danger</span>
+        has converted — negating it kills working traffic.
+      </p>
+      <div class="table-scroll" style="max-height:620px;overflow-y:auto">
+        <table class="data" id="results-table">
+          <thead><tr id="results-head"></tr></thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+      <div class="btn-row mt-2 hidden" id="more-row">
+        <button class="btn btn-secondary btn-sm" id="btn-more" type="button">Show more</button>
+      </div>
+    </div>
+
+    <div class="callout callout-warn mt-2">
+      <p><strong>One caveat worth knowing.</strong> N-grams overlap — the pattern
+      <span class="mono">free</span> and the pattern <span class="mono">free crm</span> share
+      search terms, so their costs are not additive. The savings figure above counts each
+      underlying search term once, no matter how many of your selected patterns match it.</p>
+    </div>
+  </section>
+
+  <!-- ============ SEO / explainer ============ -->
+  <section class="section" style="max-width:760px">
+    <h2>What this actually does</h2>
+    <p>A search terms report tells you what people typed. It does not tell you what those
+    queries have in common. When a Google Ads account leaks money, it usually leaks through a
+    <em>pattern</em> — every query containing "free", or "jobs", or "how to make" — spread thin
+    across hundreds of individual terms that each look too small to bother with.</p>
+    <p>N-gram analysis regroups the report by word pattern instead of by query. Suddenly the
+    three hundred terms that each wasted $14 show up as one pattern that wasted $4,200, and
+    the fix is a single negative keyword.</p>
+
+    <h2>Why this is normally a paid feature</h2>
+    <p>N-gram reporting is a headline feature in Optmyzr, Adalysis and similar PPC platforms,
+    priced for agencies. The underlying computation is just tokenising and grouping — there is
+    no reason it should cost anything, so here it doesn't.</p>
+
+    <h2>How to use the output safely</h2>
+    <ul>
+      <li><strong>Never negate a pattern with conversions.</strong> The table marks these
+      <span class="tag" style="background:var(--danger-soft);color:var(--danger);border-color:var(--danger-border)">danger</span>
+      and excludes them from bulk selection.</li>
+      <li><strong>Be careful with one-word patterns.</strong> A single word can match far more
+      than you expect. Anything covering over 20% of your spend is flagged
+      <span class="tag tag-paid">caution</span>.</li>
+      <li><strong>Prefer phrase match.</strong> Broad-match negatives in Google Ads block any
+      query containing all the words in any order, which is wider than most people assume.</li>
+      <li><strong>Check the date range.</strong> A pattern with zero conversions over seven days
+      means very little. Over ninety days it means a great deal.</li>
+    </ul>
+
+    <h2>Which report to export</h2>
+    <p>In Google Ads: <em>Campaigns → Insights &amp; reports → Search terms</em>, set your date
+    range, add the Cost, Clicks, Impressions and Conversions columns, then download as CSV.
+    In Microsoft Ads it is the Search Terms report. Meta exports work too, though Meta gives you
+    placements rather than queries, so the analysis is less useful there.</p>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-cols">
+    <div>
+      <strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
+      <span class="muted">Everything runs in your browser. No accounts, no uploads, no AI.</span>
+    </div>
+    <div>
+      <a href="../">All tools</a> &middot;
+      <a href="../redirect-map/">Redirect Map</a> &middot;
+      <a href="../utm-builder/">UTM Builder</a>
+    </div>
+  </div>
+  <div class="wrap mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/csv.js"></script>
+<script src="../assets/ngram.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

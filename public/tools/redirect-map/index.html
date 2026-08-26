@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redirect Map Generator — Free Site Migration 301 Mapper | Toolshed</title>
+<meta name="description" content="Match old URLs to new ones automatically and export a redirect map for Apache, nginx, Netlify, Next.js or WordPress. Free, no signup, runs entirely in your browser.">
+<link rel="canonical" href="/tools/redirect-map/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Redirect Map Generator">
+<meta property="og:description" content="Match old URLs to new ones and export 301s for Apache, nginx, Netlify or Next.js. Free, in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-family%3D%27system-ui%2Csans-serif%27%20font-size%3D%2719%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3ET%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark">T</span> Toolshed</a>
+    <nav class="site-nav">
+      <a href="../">All tools</a>
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../utm-builder/">UTM Builder</a>
+      <button class="theme-toggle" type="button">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="breadcrumb"><a href="../">Tools</a> &rsaquo; Redirect Map Generator</p>
+
+  <div style="max-width:760px">
+    <h1>Redirect Map Generator</h1>
+    <p class="lede muted" style="font-size:1.08rem">
+      Paste your old URLs and your new ones. Every old URL is matched to its closest
+      equivalent by slug and path, ranked by confidence, and exported as a redirect
+      file for whatever runs your site.
+    </p>
+    <div class="callout callout-ok mb-2">
+      <p><strong>Nothing is uploaded and nothing is crawled.</strong> Matching happens in
+      this browser tab against the two lists you provide.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <section class="card">
+      <h2 style="font-size:1.05rem">Old URLs</h2>
+      <p class="muted" style="font-size:.86rem">The URLs that are going away. Paste a list,
+      a Screaming Frog export, or an old sitemap.xml.</p>
+      <div class="dropzone" id="drop-old" tabindex="0" role="button" aria-label="Upload old URL list">
+        <div class="big">📥</div><strong>Drop a file</strong><span>.csv &middot; .txt &middot; .xml</span>
+      </div>
+      <input type="file" id="file-old" class="hidden" accept=".csv,.txt,.xml,.tsv">
+      <div class="field mt-1">
+        <textarea id="old-urls" placeholder="https://example.com/blog/2024/old-post.html&#10;https://example.com/products/widget&#10;/about-us"></textarea>
+        <div class="hint" id="old-count">0 URLs</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:1.05rem">New URLs</h2>
+      <p class="muted" style="font-size:.86rem">Where the site is going. The new sitemap.xml
+      is usually the fastest way to get this.</p>
+      <div class="dropzone" id="drop-new" tabindex="0" role="button" aria-label="Upload new URL list">
+        <div class="big">📤</div><strong>Drop a file</strong><span>.csv &middot; .txt &middot; .xml</span>
+      </div>
+      <input type="file" id="file-new" class="hidden" accept=".csv,.txt,.xml,.tsv">
+      <div class="field mt-1">
+        <textarea id="new-urls" placeholder="https://example.com/guides/old-post&#10;https://example.com/shop/widget&#10;/about"></textarea>
+        <div class="hint" id="new-count">0 URLs</div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card mt-2">
+    <div class="field-row field-row-3">
+      <div class="field">
+        <label for="opt-format">Export format</label>
+        <select id="opt-format"></select>
+      </div>
+      <div class="field">
+        <label>Target style</label>
+        <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0">
+          <input type="checkbox" id="opt-absolute" style="width:auto"> Write absolute URLs</label>
+        <label class="hint" style="display:flex;gap:6px;align-items:center;margin:4px 0 0">
+          <input type="checkbox" id="opt-query" style="width:auto"> Keep query strings on the source</label>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <div class="btn-row">
+          <button class="btn" id="btn-match" type="button">Match URLs</button>
+          <button class="btn btn-secondary" id="btn-sample" type="button">Load sample</button>
+        </div>
+      </div>
+    </div>
+    <div id="match-error" class="callout callout-danger mt-2 hidden"></div>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="stat-row mt-3" id="stats"></div>
+    <div id="rec-slot"></div>
+    <div id="disclosure-slot"></div>
+
+    <div class="card mt-2">
+      <h2 style="font-size:1.1rem">Redirect file</h2>
+      <div class="btn-row mb-1">
+        <button class="btn btn-sm" id="btn-download" type="button">Download</button>
+        <button class="btn btn-secondary btn-sm" id="btn-copy" type="button">Copy</button>
+        <button class="btn btn-secondary btn-sm" id="btn-copy-csv" type="button">Copy as CSV</button>
+      </div>
+      <textarea id="output" readonly rows="12"></textarea>
+    </div>
+
+    <div class="card mt-2">
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <h2 style="font-size:1.1rem;margin:0">Review the matches</h2>
+        <span class="muted" style="font-size:.85rem" id="table-count"></span>
+      </div>
+      <p class="hint mb-1">Anything below <strong>high</strong> confidence deserves a human eye.
+      Change a target with the dropdown, or set a row to 410 (gone) or skip.</p>
+      <div class="field-row field-row-2 mb-1">
+        <div class="field">
+          <label for="filter-conf">Show</label>
+          <select id="filter-conf">
+            <option value="all">All rows</option>
+            <option value="review" selected>Needs review (medium, low, unmatched)</option>
+            <option value="exact">Exact only</option>
+            <option value="high">High only</option>
+            <option value="none">Unmatched only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filter-text">Filter by URL</label>
+          <input type="text" id="filter-text" placeholder="/blog/">
+        </div>
+      </div>
+      <div class="table-scroll" style="max-height:600px;overflow-y:auto">
+        <table class="data"><thead><tr>
+          <th>Old URL</th><th>Redirects to</th><th>Confidence</th><th>Status</th>
+        </tr></thead><tbody id="rows"></tbody></table>
+      </div>
+      <div class="btn-row mt-2 hidden" id="more-row">
+        <button class="btn btn-secondary btn-sm" id="btn-more" type="button">Show more</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="max-width:760px">
+    <h2>Why a migration needs this</h2>
+    <p>When URLs change, every inbound link, every ranking and every bookmark points at a
+    page that no longer exists. Google treats a 404 as a dead end and drops the page; a 301
+    passes the signals across. The difference between the two is a text file — the hard part
+    is working out which old URL corresponds to which new one, several thousand times.</p>
+
+    <h2>How the matching works</h2>
+    <p>Each URL is reduced to a normalised path — lowercased, trailing slash removed,
+    <span class="mono">index.html</span> stripped, percent-encoding decoded. The final slug
+    carries most of the weight, because that is what identifies a page:
+    <span class="mono">/blog/2024/seo-guide.html</span> and <span class="mono">/guides/seo-guide</span>
+    are obviously the same article even though nothing else about the path matches. Remaining
+    path tokens and whole-path similarity fill in the rest of the score.</p>
+    <p>Confidence is not a guess about your intent, only about string similarity. Exact and high
+    matches are usually safe to ship unread. Medium and low are exactly where a human catches the
+    mistake a script would ship.</p>
+
+    <h2>Before you deploy</h2>
+    <ul>
+      <li><strong>Never chain redirects.</strong> If an old URL already redirects somewhere,
+      point it at the final destination, not at another redirect.</li>
+      <li><strong>Watch for loops.</strong> A URL that appears in both lists with different
+      normalisation can produce a redirect to itself.</li>
+      <li><strong>Use 410, not 301, for pages with no equivalent.</strong> Redirecting an
+      obsolete page to the homepage is treated as a soft 404 and helps nobody.</li>
+      <li><strong>Test on staging first.</strong> A malformed rewrite rule can take a whole
+      site offline.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-cols">
+    <div><strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
+      <span class="muted">Everything runs in your browser. No accounts, no uploads, no AI.</span></div>
+    <div><a href="../">All tools</a> &middot; <a href="../negative-keywords/">Negative Keywords</a>
+      &middot; <a href="../utm-builder/">UTM Builder</a></div>
+  </div>
+  <div class="wrap mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/csv.js"></script>
+<script src="../assets/redirects.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UTM Builder &amp; Campaign Tag Validator — Free Bulk UTM Tool | Toolshed</title>
+<meta name="description" content="Build UTM-tagged links one at a time or thousands at once from a CSV, with validation that catches the tagging mistakes that send GA4 traffic to Unassigned. Free, no signup.">
+<link rel="canonical" href="/tools/utm-builder/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="UTM Builder &amp; Campaign Tag Validator">
+<meta property="og:description" content="Build and validate UTM links, one or thousands at a time. Free, runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-family%3D%27system-ui%2Csans-serif%27%20font-size%3D%2719%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20text-anchor%3D%27middle%27%3ET%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark">T</span> Toolshed</a>
+    <nav class="site-nav">
+      <a href="../">All tools</a>
+      <a href="../negative-keywords/">Negative Keywords</a>
+      <a href="../redirect-map/">Redirect Map</a>
+      <button class="theme-toggle" type="button">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="breadcrumb"><a href="../">Tools</a> &rsaquo; UTM Builder</p>
+
+  <div style="max-width:760px">
+    <h1>UTM Builder &amp; Campaign Tag Validator</h1>
+    <p class="lede muted" style="font-size:1.08rem">
+      Build one tagged link or ten thousand from a spreadsheet — and get told when a tag
+      will land your traffic in GA4's "Unassigned" bucket, before you spend money driving
+      clicks through it.
+    </p>
+  </div>
+
+  <div class="btn-row mb-2">
+    <button class="btn btn-sm" id="tab-single" type="button">Single link</button>
+    <button class="btn btn-secondary btn-sm" id="tab-bulk" type="button">Bulk from CSV</button>
+  </div>
+
+  <!-- ================= SINGLE ================= -->
+  <section id="panel-single">
+    <div class="card">
+      <div class="field">
+        <label for="in-url">Destination URL *</label>
+        <input type="text" id="in-url" placeholder="https://example.com/pricing" autocomplete="off">
+      </div>
+      <div class="field-row field-row-2 mt-2">
+        <div class="field">
+          <label for="in-source">Campaign source * <span class="muted">utm_source</span></label>
+          <input type="text" id="in-source" placeholder="google, newsletter, linkedin" list="dl-source" autocomplete="off">
+          <datalist id="dl-source"><option value="google"><option value="bing"><option value="facebook"><option value="linkedin"><option value="newsletter"><option value="youtube"></datalist>
+        </div>
+        <div class="field">
+          <label for="in-medium">Campaign medium * <span class="muted">utm_medium</span></label>
+          <input type="text" id="in-medium" placeholder="cpc, email, social" list="dl-medium" autocomplete="off">
+          <datalist id="dl-medium"><option value="cpc"><option value="email"><option value="social"><option value="paid_social"><option value="referral"><option value="affiliate"><option value="display"></datalist>
+        </div>
+      </div>
+      <div class="field-row field-row-2 mt-2">
+        <div class="field">
+          <label for="in-campaign">Campaign name <span class="muted">utm_campaign</span></label>
+          <input type="text" id="in-campaign" placeholder="spring-sale-2026" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="in-id">Campaign ID <span class="muted">utm_id</span></label>
+          <input type="text" id="in-id" placeholder="optional — case preserved" autocomplete="off">
+        </div>
+      </div>
+      <div class="field-row field-row-2 mt-2">
+        <div class="field">
+          <label for="in-term">Term <span class="muted">utm_term</span></label>
+          <input type="text" id="in-term" placeholder="paid search keyword" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="in-content">Content <span class="muted">utm_content</span></label>
+          <input type="text" id="in-content" placeholder="hero-cta, variant-b" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="field-row field-row-2 mt-2">
+        <div class="field">
+          <label>Formatting</label>
+          <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0">
+            <input type="checkbox" id="opt-lower" checked style="width:auto"> Force lowercase (recommended)</label>
+          <label class="hint" style="display:flex;gap:6px;align-items:center;margin:4px 0 0">
+            <input type="radio" name="sep" value="-" checked style="width:auto"> Hyphens
+            <input type="radio" name="sep" value="_" style="width:auto;margin-left:10px"> Underscores</label>
+        </div>
+        <div class="field">
+          <label for="preset-select">Saved presets</label>
+          <select id="preset-select"><option value="">— none —</option></select>
+          <div class="btn-row mt-1">
+            <button class="btn btn-secondary btn-sm" id="btn-save-preset" type="button">Save current</button>
+            <button class="btn btn-secondary btn-sm" id="btn-del-preset" type="button">Delete</button>
+          </div>
+          <div class="hint">Stored in this browser only, so your team's naming convention stays consistent.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-2">
+      <h2 style="font-size:1.05rem">Your tagged link</h2>
+      <textarea id="out-url" readonly rows="3" style="font-size:.9rem"></textarea>
+      <div class="btn-row mt-1">
+        <button class="btn btn-sm" id="btn-copy" type="button">Copy link</button>
+        <button class="btn btn-secondary btn-sm" id="btn-clear" type="button">Clear</button>
+        <button class="btn btn-secondary btn-sm" id="btn-audit" type="button">Audit an existing link</button>
+      </div>
+      <div id="warnings" class="mt-2"></div>
+      <div id="rec-slot"></div>
+      <div id="disclosure-slot"></div>
+    </div>
+  </section>
+
+  <!-- ================= BULK ================= -->
+  <section id="panel-bulk" class="hidden">
+    <div class="card">
+      <h2 style="font-size:1.05rem">Bulk build from a spreadsheet</h2>
+      <p class="muted" style="font-size:.88rem">
+        Include a <span class="mono">url</span> column plus any of
+        <span class="mono">source</span>, <span class="mono">medium</span>,
+        <span class="mono">campaign</span>, <span class="mono">term</span>,
+        <span class="mono">content</span>, <span class="mono">id</span>
+        (the <span class="mono">utm_</span> prefix is optional). Every row is validated
+        individually.
+      </p>
+      <div class="dropzone" id="drop-bulk" tabindex="0" role="button" aria-label="Upload CSV">
+        <div class="big">📄</div><strong>Drop a CSV</strong><span>or paste below</span>
+      </div>
+      <input type="file" id="file-bulk" class="hidden" accept=".csv,.tsv,.txt">
+      <div class="field mt-1">
+        <textarea id="bulk-input" placeholder="url,source,medium,campaign&#10;https://example.com/pricing,google,cpc,spring-sale&#10;https://example.com/pricing,newsletter,email,spring-sale"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-sm" id="btn-bulk-run" type="button">Build links</button>
+        <button class="btn btn-secondary btn-sm" id="btn-bulk-sample" type="button">Load sample</button>
+      </div>
+    </div>
+
+    <div id="bulk-results" class="hidden">
+      <div class="stat-row mt-2" id="bulk-stats"></div>
+      <div class="card mt-2">
+        <div class="btn-row mb-1">
+          <button class="btn btn-sm" id="btn-bulk-download" type="button">Download CSV</button>
+          <button class="btn btn-secondary btn-sm" id="btn-bulk-copy" type="button">Copy links</button>
+        </div>
+        <div id="bulk-errors"></div>
+        <div class="table-scroll mt-1" style="max-height:520px;overflow-y:auto">
+          <table class="data"><thead><tr><th>#</th><th>Tagged URL</th><th>Issues</th></tr></thead>
+          <tbody id="bulk-rows"></tbody></table>
+        </div>
+      </div>
+      <div id="rec-slot-bulk"></div>
+    </div>
+  </section>
+
+  <section class="section" style="max-width:760px">
+    <h2>The three mistakes this catches</h2>
+    <p><strong>Inconsistent case.</strong> GA4 does not fold case on campaign parameters.
+    Tag one link <span class="mono">Facebook</span> and another <span class="mono">facebook</span>
+    and you get two rows in every report, forever, with your budget split between them.</p>
+    <p><strong>A medium GA4 does not recognise.</strong> Channel grouping maps a fixed set of
+    medium values onto channels. Write <span class="mono">newsletter</span> instead of
+    <span class="mono">email</span> and the traffic lands in Unassigned — the campaign looks
+    like it delivered nothing.</p>
+    <p><strong>Tags after the fragment.</strong> Anything after a <span class="mono">#</span>
+    is never sent to the server. Put UTM parameters there and they simply do not exist as far
+    as analytics is concerned.</p>
+
+    <h2>Why bulk building is normally paid</h2>
+    <p>Single-link UTM builders are everywhere and free. Building a thousand links from a
+    spreadsheet with a naming convention enforced across all of them is the feature that sits
+    behind the subscription in campaign management platforms — even though it is a loop
+    around the same string concatenation.</p>
+
+    <h2>A convention worth stealing</h2>
+    <ul>
+      <li><strong>source</strong> = where the click physically came from: <span class="mono">google</span>, <span class="mono">linkedin</span>, <span class="mono">partner-name</span></li>
+      <li><strong>medium</strong> = the type of traffic, from GA4's recognised list: <span class="mono">cpc</span>, <span class="mono">email</span>, <span class="mono">social</span>, <span class="mono">affiliate</span></li>
+      <li><strong>campaign</strong> = the initiative, dated so it stays unique: <span class="mono">spring-sale-2026</span></li>
+      <li><strong>content</strong> = which creative or placement, so you can A/B it: <span class="mono">hero-cta</span> vs <span class="mono">footer-cta</span></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-cols">
+    <div><strong>Toolshed</strong> — free marketing tools that usually sit behind a paywall.<br>
+      <span class="muted">Everything runs in your browser. No accounts, no uploads, no AI.</span></div>
+    <div><a href="../">All tools</a> &middot; <a href="../negative-keywords/">Negative Keywords</a>
+      &middot; <a href="../redirect-map/">Redirect Map</a></div>
+  </div>
+  <div class="wrap mt-2 muted" style="font-size:.8rem">&copy; <span id="year"></span> Toolshed</div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/csv.js"></script>
+<script src="../assets/utm.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
